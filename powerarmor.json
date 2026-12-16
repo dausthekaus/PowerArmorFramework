@@ -1,0 +1,18 @@
+{
+  "formatVersion": 1,
+  "enableTestKit": false,
+  "armours": [],
+  "modules": [
+    {"id": "paf.strength", "record": "100-PowerArmorFramework.mod", "name": "PAF - Strength +6 +15%", "attribute": "Strength", "bonus": 6, "width": 2, "height": 2, "icon": "strength.png", "energyCost": 2, "bonusPercent": 15},
+    {"id": "paf.dexterity", "record": "101-PowerArmorFramework.mod", "name": "PAF - Dexterity +6 +15%", "attribute": "Dexterity", "bonus": 6, "width": 2, "height": 2, "icon": "dexterity.png", "energyCost": 1, "bonusPercent": 15},
+    {"id": "paf.toughness", "record": "102-PowerArmorFramework.mod", "name": "PAF - Toughness +6 +15%", "attribute": "Toughness", "bonus": 6, "width": 2, "height": 2, "icon": "toughness.png", "energyCost": 2, "bonusPercent": 15},
+    {"id": "paf.generator", "record": "103-PowerArmorFramework.mod", "name": "PAF - Generator +6", "attribute": "Generator", "bonus": 0, "width": 2, "height": 2, "icon": "generator.png", "energyCost": 0, "energyGeneration": 6},
+    {"id": "paf.athletics", "record": "104-PowerArmorFramework.mod", "name": "PAF - Athletics +6 +20%", "attribute": "Athletics", "bonus": 6, "width": 2, "height": 2, "icon": "athletics.png", "energyCost": 4, "bonusPercent": 20},
+    {"id": "paf.perception", "record": "105-PowerArmorFramework.mod", "attribute": "Perception", "width": 2, "height": 2, "icon": "perception.png", "energyCost": 2, "bonus": 6, "bonusPercent": 20, "name": "PAF - Perception +6 +20%"},
+    {"id": "paf.melee_attack", "record": "106-PowerArmorFramework.mod", "attribute": "MeleeAttack", "width": 2, "height": 2, "icon": "melee_attack.png", "energyCost": 4, "bonus": 6, "bonusPercent": 20, "name": "PAF - Melee Attack +6 +20%"},
+    {"id": "paf.martial_arts", "record": "107-PowerArmorFramework.mod", "attribute": "MartialArts", "width": 2, "height": 2, "icon": "martial_arts.png", "energyCost": 3, "bonus": 6, "bonusPercent": 20, "name": "PAF - Martial Arts +6 +20%"},
+    {"id": "paf.visor", "record": "108-PowerArmorFramework.mod", "name": "PAF - Computerized Visor", "attribute": "Visor", "bonus": 20, "width": 2, "height": 1, "icon": "visor.png", "energyCost": 4},
+    {"id": "paf.improved_servos", "record": "109-PowerArmorFramework.mod", "name": "PAF - Improved Servos", "attribute": "ImprovedServos", "bonus": 20, "width": 3, "height": 3, "icon": "improved_servos.png", "energyCost": 4},
+    {"id": "paf.lightweight_plates", "record": "110-PowerArmorFramework.mod", "name": "PAF - Lightweight Plates", "attribute": "WeightReduction", "bonus": 25, "width": 3, "height": 3, "icon": "lightweight_plates.png", "energyCost": 0}
+  ]
+}

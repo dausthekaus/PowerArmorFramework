@@ -1,0 +1,8 @@
+{
+  "id": "power-armor-framework",
+  "version": "0.11.0",
+  "apiVersion": 2,
+  "assemblies": ["PowerArmorFramework.dll"],
+  "entry": "PowerArmorFramework.PowerArmorMod",
+  "gameVersion": ">=0.31.1"
+}

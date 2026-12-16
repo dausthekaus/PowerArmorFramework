@@ -1,0 +1,38 @@
+<NXUSTREAM2>
+  <NxuPhysicsCollection id="PAF" sdkVersion="285" nxuVersion="103">
+    <NxSceneDesc id="Station">
+      <NxActorDesc id="Desk" hasBody="false">
+        <globalPose>1 0 0 0 1 0 0 0 1 0 0 0</globalPose>
+        <NxBoxShapeDesc dimensions="19 8.2 5.55">
+          <NxShapeDesc name="Desk">
+            <localPose>1 0 0 0 1 0 0 0 1 -9.5 11.5 5.55</localPose>
+          </NxShapeDesc>
+        </NxBoxShapeDesc>
+      </NxActorDesc>
+      <NxActorDesc id="Panel" hasBody="false">
+        <globalPose>1 0 0 0 1 0 0 0 1 0 0 0</globalPose>
+        <NxBoxShapeDesc dimensions="18.7 1.45 5.95">
+          <NxShapeDesc name="Panel">
+            <localPose>1 0 0 0 1 0 0 0 1 -9.5 18 16.95</localPose>
+          </NxShapeDesc>
+        </NxBoxShapeDesc>
+      </NxActorDesc>
+      <NxActorDesc id="Terminal" hasBody="false">
+        <globalPose>1 0 0 0 1 0 0 0 1 0 0 0</globalPose>
+        <NxBoxShapeDesc dimensions="5.92 4.5 3.55">
+          <NxShapeDesc name="Terminal">
+            <localPose>1 0 0 0 1 0 0 0 1 -20 13.35 14.7</localPose>
+          </NxShapeDesc>
+        </NxBoxShapeDesc>
+      </NxActorDesc>
+      <NxActorDesc id="Rack" hasBody="false">
+        <globalPose>1 0 0 0 1 0 0 0 1 0 0 0</globalPose>
+        <NxBoxShapeDesc dimensions="9.42 9.2 13.25">
+          <NxShapeDesc name="Rack">
+            <localPose>1 0 0 0 1 0 0 0 1 19.5 10 13.25</localPose>
+          </NxShapeDesc>
+        </NxBoxShapeDesc>
+      </NxActorDesc>
+    </NxSceneDesc>
+  </NxuPhysicsCollection>
+</NXUSTREAM2>

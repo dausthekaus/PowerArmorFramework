@@ -1,0 +1,61 @@
+#!/usr/bin/env python3
+"""Build, check and stage the framework against the installed Meitou release."""
+from pathlib import Path
+import hashlib
+import sys
+import os
+import subprocess
+import tempfile
+import shutil
+import json
+
+repo = Path(__file__).resolve().parents[1]
+dotnet = os.environ.get("DOTNET", "/usr/lib64/dotnet/dotnet")
+meitou = Path(os.environ.get("MEITOU_DIRECTORY", Path.home()/".local/share/Meitou/versions/0.31.1"))
+game = Path(os.environ.get("KENSHI_ROOT", Path.home()/".local/share/Steam/steamapps/common/Kenshi"))
+env = dict(os.environ, DOTNET_ROOT=str(Path(dotnet).parent), DOTNET_CLI_HOME="/tmp/paf-dotnet",
+           DOTNET_CLI_TELEMETRY_OPTOUT="1", DOTNET_NOLOGO="1", KENSHI_PATH=str(game))
+icons = [(repo/"icons"/m["icon"]).read_bytes() for m in json.loads((repo/"powerarmor.json").read_text())["modules"]]
+if len(set(icons)) != len(icons) or any(not i.startswith(b"\x89PNG\r\n\x1a\n") for i in icons):
+    raise ValueError("Rebuild the module artwork with scripts/build_icons.py")
+(repo/"artifacts/checks.json").unlink(missing_ok=True)
+release = repo/"../Dorulak/Dorulak-Linux/Dorulak-2.4"
+if "DORULAK_MOD" in os.environ:
+    dorulak = Path(os.environ["DORULAK_MOD"]).expanduser().resolve()
+elif (release/"build.py").is_file():
+    subprocess.run([sys.executable, str(release/"build.py")], check=True)
+    dorulak = release/"Package/Dorulak/Dorulak.mod"
+else:
+    dorulak = game/"mods/Dorulak/Dorulak.mod"
+if not dorulak.is_file():
+    sys.exit("Install Dorulak 2.4 or set DORULAK_MOD to its Dorulak.mod file before running integration checks.")
+env["DORULAK_MOD"] = str(dorulak.resolve())
+project = repo/"checks/PowerArmorChecks.csproj"
+subprocess.run([dotnet, "build", str(project), "-c", "Release", "-v:minimal", f"-p:MeitouDirectory={meitou}"], env=env, check=True)
+try:
+    subprocess.run([dotnet, str(repo/"checks/bin/Release/net11.0/PowerArmorChecks.dll"), str(repo), str(game), "--package"], env=env, check=True)
+    loader = repo/"checks/loader/Loader.csproj"
+    subprocess.run([dotnet, "build", str(loader), "-c", "Release", "-v:minimal", f"-p:MeitouDirectory={meitou}"], env=env, check=True)
+    # Exercise discovery against the integration being shipped, even before this update is installed.
+    with tempfile.TemporaryDirectory(prefix="paf-loader-") as tmp:
+        root = Path(tmp)
+        (root/"data").symlink_to((game/"data").resolve(), target_is_directory=True)
+        shutil.copy2(game/"resources.cfg", root)
+        package = root/"mods/PowerArmorFramework"
+        shutil.copytree(repo/"artifacts/package/PowerArmorFramework", package)
+        armor = root/"mods/Dorulak"
+        armor.mkdir(parents=True)
+        shutil.copy2(dorulak, armor)
+        shutil.copy2(repo/"integrations/Dorulak/powerarmor.json", armor)
+        subprocess.run([dotnet, str(repo/"checks/loader/bin/Release/net11.0/Loader.dll"), str(package),
+                        str(root), str(armor/"Dorulak.mod")], env=dict(env, KENSHI_PATH=str(root)), check=True)
+    report = repo/"artifacts/checks.json"
+    checked = json.loads(report.read_text())
+    checked["dorulakSha256"] = hashlib.sha256(dorulak.read_bytes()).hexdigest()
+    checked["isolatedLoaderChecked"] = True
+    checked["checks"] += 7
+    report.write_text(json.dumps(checked, indent=2)+"\n")
+    print(f"PASS {checked['checks']} total checks; package ready for deployment.")
+except BaseException:
+    (repo/"artifacts/checks.json").unlink(missing_ok=True)
+    raise

@@ -1,0 +1,11 @@
+bin/
+obj/
+artifacts/
+checks/bin/
+checks/obj/
+__pycache__/
+*.py[cod]
+*.blend[0-9]*
+art/*.blend
+art/StationAtlas.png
+AGENTS.md
