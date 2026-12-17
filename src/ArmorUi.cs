@@ -62,6 +62,8 @@ internal sealed class ArmorUi(ArmorPresenter presenter, ArmorCatalog catalog, bo
         registration.RegisterStyle("valid", new UiStyle { Background = new(.13f, .49f, .32f, .85f) });
         registration.RegisterStyle("invalid", new UiStyle { Background = new(.66f, .19f, .13f, .9f) });
         registration.RegisterStyle("bonus", new UiStyle { TextAlign = "Center VCenter" });
+        registration.RegisterStyle("effect", new UiStyle { Background = new(.085f, .125f, .14f, 1) });
+        registration.RegisterStyle("amount", new UiStyle { TextScale = .8f, TextAlign = "Right VCenter" });
         registration.RegisterStyle("text", new UiStyle { TextScale = .88f, TextAlign = "Left VCenter" });
         registration.RegisterAction("toggle", _ => { if (_open) Close(); else _open = true; });
         registration.RegisterAction("kit", _ =>
@@ -147,9 +149,13 @@ internal sealed class ArmorUi(ArmorPresenter presenter, ArmorCatalog catalog, bo
         var anchor = screen.Anchor;
         float right = anchor.X + anchor.Width;
         float freeRight = viewport.Width - right, freeLeft = anchor.X;
-        float scale = Math.Min(1, Math.Min(viewport.Height / 542f,
+        const float gridY = 58, effectsY = gridY + 166;
+        int effectRows = Math.Max(1, (view.Bonuses.Length + 1) / 2);
+        float inventoryY = effectsY + 28 + effectRows * 22;
+        float panelHeight = inventoryY + 264;
+        float scale = Math.Min(1, Math.Min(viewport.Height / (panelHeight + 8),
             Math.Max(.72f, (Math.Max(freeRight, freeLeft) - 4) / 360f)));
-        float width = 360 * scale, height = 534 * scale;
+        float width = 360 * scale, height = panelHeight * scale;
         float left = freeRight >= width + 4 || freeRight >= freeLeft ? right + 4 : anchor.X - width - 4;
         left = Math.Clamp(left, 0, Math.Max(0, viewport.Width - width));
         float top = Math.Clamp(anchor.Y, 0, Math.Max(0, viewport.Height - height));
@@ -164,11 +170,10 @@ internal sealed class ArmorUi(ArmorPresenter presenter, ArmorCatalog catalog, bo
         var status = text.Format("status", torso.Name, torso.Width, torso.Height);
         if (torso.StrengthPercent > 0) status = text.Format("torsoPower", status, torso.StrengthPercent);
         Text("status", status, 12, 31, 336, 22);
-        Text("bonuses", view.Bonuses, 12, 53, 336, 46);
         float cell = Math.Min(52, 160f / Math.Max(torso.Width, torso.Height));
         _cell = cell * scale;
-        _grid = new(left + 12 * scale, top + 104 * scale, _cell * torso.Width, _cell * torso.Height);
-        _returnZone = new(left + 12 * scale, top + 270 * scale, 336 * scale, 180 * scale);
+        _grid = new(left + 12 * scale, top + gridY * scale, _cell * torso.Width, _cell * torso.Height);
+        _returnZone = new(left + 12 * scale, top + inventoryY * scale, 336 * scale, 180 * scale);
         for (int y = 0; y < torso.Height; y++)
             for (int x = 0; x < torso.Width; x++)
             {
@@ -177,7 +182,7 @@ internal sealed class ArmorUi(ArmorPresenter presenter, ArmorCatalog catalog, bo
                     && x < m.StoredX + m.Width && y < m.StoredY + m.Height);
                 panel.Children.Add(new UiNode(r.Key($"cell-{x}-{y}"), UiNodeKind.Button)
                 {
-                    Placement = Place(12 + x * cell, 104 + y * cell, cell - 1, cell - 1), Style = r.Key(reserved is null ? "cell" : "reserved"),
+                    Placement = Place(12 + x * cell, gridY + y * cell, cell - 1, cell - 1), Style = r.Key(reserved is null ? "cell" : "reserved"),
                     Text = reserved is null ? "" : "×", Enabled = reserved is null,
                     Action = r.Key("cell"), Argument = $"{x},{y}",
                     Tooltip = reserved is not null ? text.Format("reserved", reserved.Name) : _selected.Length > 0 ? text["place"] : text["slot"]
@@ -187,7 +192,7 @@ internal sealed class ArmorUi(ArmorPresenter presenter, ArmorCatalog catalog, bo
         {
             var node = new UiNode(r.Key($"module-{module.X}-{module.Y}"), UiNodeKind.Button)
             {
-                Placement = Place(13 + module.X * cell, 105 + module.Y * cell, module.Width * cell - 2, module.Height * cell - 2),
+                Placement = Place(13 + module.X * cell, gridY + 1 + module.Y * cell, module.Width * cell - 2, module.Height * cell - 2),
                 Style = r.Key(module.SwitchedOff ? "off" : module.Online ? "module" : "invalid"), Action = r.Key("installed"),
                 Argument = $"{module.Record}|{module.X}|{module.Y}", Pointer = UiPointerEvents.Drag | UiPointerEvents.Release | UiPointerEvents.Buttons,
                 Tooltip = text.Format("installedHint", module.Name, catalog.Module(module.Record)?.Tooltip(text) ?? text["inactive"])
@@ -210,24 +215,45 @@ internal sealed class ArmorUi(ArmorPresenter presenter, ArmorCatalog catalog, bo
             panel.Children.Add(node);
         }
         bool shortage = view.Demand > view.Capacity;
-        Text("energy", text.Format("power", view.Used, view.Capacity), 184, 104, 164, 22);
+        Text("energy", text.Format("power", view.Used, view.Capacity), 184, gridY, 164, 22);
         int segments = Math.Clamp(view.Capacity, 1, 16);
         for (int i = 0; i < segments; i++)
         {
             bool lit = i * view.Capacity < view.Used * segments;
             panel.Children.Add(new UiNode(r.Key($"power-{i}"))
             {
-                Placement = Place(184 + 164f * i / segments, 130, 164f / segments - 2, 10),
+                Placement = Place(184 + 164f * i / segments, gridY + 26, 164f / segments - 2, 10),
                 Style = r.Key(shortage ? "invalid" : lit ? "valid" : "cell"), Pickable = false
             });
         }
         Text("help", shortage ? text.Format("shortfall", view.Demand - view.Capacity) + "\n" + text["offlineHint"]
-            : text[view.Available.Any(m => m.StoredX >= 0) ? "overflowHelp" : "help"], 184, 144, 164, 120);
-        Text("inventory", text["inventory"], 12, 270, 254, 22);
+            : text[view.Available.Any(m => m.StoredX >= 0) ? "overflowHelp" : "help"], 184, gridY + 40, 164, 120);
+        Text("active-bonuses", text["activeBonuses"], 12, effectsY, 336, 22);
+        if (view.Bonuses.Length == 0) Text("none", text["none"], 12, effectsY + 23, 336, 20);
+        for (int i = 0; i < view.Bonuses.Length; i++)
+        {
+            var effect = view.Bonuses[i];
+            var row = new UiNode(r.Key($"effect-{i}"))
+            {
+                Placement = Place(12 + i % 2 * 170, effectsY + 23 + i / 2 * 22, 166, 20),
+                Style = r.Key("effect"), Pickable = false
+            };
+            row.Children.Add(new UiNode(r.Key($"effect-name-{i}"), UiNodeKind.Label)
+            {
+                Placement = Place(5, 0, 94, 20), Style = r.Key("text"), TextScale = .8f,
+                Text = effect.Name, Pickable = false
+            });
+            row.Children.Add(new UiNode(r.Key($"effect-value-{i}"), UiNodeKind.Label)
+            {
+                Placement = Place(99, 0, 62, 20), Style = r.Key("amount"), Text = effect.Value, Pickable = false
+            });
+            panel.Children.Add(row);
+        }
+        Text("inventory", text["inventory"], 12, inventoryY, 254, 22);
         if (view.Available.Length > 5)
         {
-            Button("previous", "<", 276, 270, 32, 22, "previous", _firstAvailable > 0);
-            Button("next", ">", 316, 270, 32, 22, "next", _firstAvailable + 5 < view.Available.Length);
+            Button("previous", "<", 276, inventoryY, 32, 22, "previous", _firstAvailable > 0);
+            Button("next", ">", 316, inventoryY, 32, 22, "next", _firstAvailable + 5 < view.Available.Length);
         }
         for (int index = 0; index < Math.Min(view.Available.Length - _firstAvailable, 5); index++)
         {
@@ -236,7 +262,7 @@ internal sealed class ArmorUi(ArmorPresenter presenter, ArmorCatalog catalog, bo
             {
                 panel.Children.Add(new UiNode(r.Key($"recover-{index}"), UiNodeKind.Button)
                 {
-                    Placement = Place(12, 296 + index * 31, 336, 28), Style = r.Key("button"),
+                    Placement = Place(12, inventoryY + 26 + index * 31, 336, 28), Style = r.Key("button"),
                     Text = text.Format("recover", available.Name), Action = r.Key("recover"),
                     Argument = $"{available.StoredX},{available.StoredY}",
                     Tooltip = text.Format("recoverHint", available.StoredX + 1, available.StoredY + 1)
@@ -247,7 +273,7 @@ internal sealed class ArmorUi(ArmorPresenter presenter, ArmorCatalog catalog, bo
             string cost = definition.IsGenerator ? "+" + definition.EnergyGeneration : definition.EnergyCost == 0 ? "0" : "-" + definition.EnergyCost;
             var source = new UiNode(r.Key($"available-{index}"), UiNodeKind.Button)
             {
-                Placement = Place(12, 296 + index * 31, 336, 28), Style = r.Key(_selected == available.Record ? "module" : "button"),
+                Placement = Place(12, inventoryY + 26 + index * 31, 336, 28), Style = r.Key(_selected == available.Record ? "module" : "button"),
                 Text = $"{(available.Name.StartsWith("PAF - ", StringComparison.Ordinal) ? available.Name[6..] : available.Name)}  ×{available.Count}",
                 Action = r.Key("source"), Argument = available.Record, Pointer = UiPointerEvents.Drag | UiPointerEvents.Release,
                 Tooltip = text.Format("sourceHint", definition.Tooltip(text))
@@ -261,7 +287,7 @@ internal sealed class ArmorUi(ArmorPresenter presenter, ArmorCatalog catalog, bo
             });
             panel.Children.Add(source);
         }
-        if (view.Available.Length == 0) Text("empty", text["empty"], 12, 296, 336, 42);
+        if (view.Available.Length == 0) Text("empty", text["empty"], 12, inventoryY + 26, 336, 42);
         string message = view.Message;
         var held = screen.Snapshot.Held;
         var drag = _drag;
@@ -282,13 +308,13 @@ internal sealed class ArmorUi(ArmorPresenter presenter, ArmorCatalog catalog, bo
             float w = cell * Math.Min(torso.Width, moving.Width), h = cell * Math.Min(torso.Height, moving.Height);
             panel.Children.Add(new UiNode(r.Key("drop-preview"))
             {
-                Placement = Place(12 + cell * x, 104 + cell * y, w - 1, h - 1),
+                Placement = Place(12 + cell * x, gridY + cell * y, w - 1, h - 1),
                 Style = r.Key(reason is null ? "valid" : "invalid"), Pickable = false, Opacity = .82f
             });
             if (held is null)
                 panel.Children.Add(new UiNode(r.Key("drag-icon"), UiNodeKind.Image)
                 {
-                    Placement = Place(15 + cell * x, 107 + cell * y, w - 6, h - 6),
+                    Placement = Place(15 + cell * x, gridY + 3 + cell * y, w - 6, h - 6),
                     Image = moving.IconPath, Pickable = false, Opacity = .82f
                 });
         }
@@ -296,17 +322,17 @@ internal sealed class ArmorUi(ArmorPresenter presenter, ArmorCatalog catalog, bo
             && Inside(new UiRect(left, top, width, height), Pointer))
         {
             float px = Math.Clamp((Pointer.X - left) / scale - 18, 0, 324);
-            float py = Math.Clamp((Pointer.Y - top) / scale - 18, 0, 498);
+            float py = Math.Clamp((Pointer.Y - top) / scale - 18, 0, panelHeight - 36);
             panel.Children.Add(new UiNode(r.Key("drag-icon"), UiNodeKind.Image)
             {
                 Placement = Place(px, py, 36, 36), Image = carried.IconPath, Pickable = false, Opacity = .85f
             });
             if (drag.X >= 0 && Inside(_returnZone, Pointer)) message = text["return"];
         }
-        Text("message", message, 12, 451, 336, 40);
+        Text("message", message, 12, inventoryY + 181, 336, 40);
         if (enableTestKit)
-            Button("kit", text[view.KitGranted ? "claimed" : "kit"], 12, 494, 336, 30, "kit", !view.KitGranted);
-        else Text("workbench", text["craftHint"], 12, 494, 336, 30);
+            Button("kit", text[view.KitGranted ? "claimed" : "kit"], 12, inventoryY + 224, 336, 30, "kit", !view.KitGranted);
+        else Text("workbench", text["craftHint"], 12, inventoryY + 224, 336, 30);
         return panel;
 
         UiPlacement Place(float x, float y, float w, float h) => new(w * scale, h * scale, x * scale, y * scale);

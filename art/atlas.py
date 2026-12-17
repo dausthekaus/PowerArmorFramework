@@ -2,7 +2,9 @@
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 import numpy as np
-import random, io, struct
+import random, io, struct, sys
+
+storage = '--storage' in sys.argv
 
 out = Path(__file__).resolve().parents[1] / 'workbench'
 out.mkdir(exist_ok=True)
@@ -54,7 +56,41 @@ for i,c in enumerate(colors):
         d.rectangle((17,25,495,487),outline='#c3b694',width=11)
         label('PAF',(256,190),182,'#e2d4ac')
         label('S T A .  0 1',(256,363),52,'#e0ab51')
-    if i not in (8,14,15):
+    # Storage uses the same chipped steel and enamel as the station. Replace only
+    # tiles that are unused by the storage meshes with stencils for their lids and fronts.
+    tags = {8: ('CHIPS', '#74c5b5'), 10: ('SERVOS', '#e6a94c'), 12: ('FRAMES', '#a6bbcc'),
+            13: ('PLATES', '#dd7951'), 15: ('MODULES', '#dad0a0')}
+    if storage and i in tags:
+        name, accent = tags[i]
+        d.rectangle((0,0,511,511), '#222b2b')
+        d.rectangle((23,23,489,489), outline=accent, width=9)
+        d.rectangle((30,302,482,480),accent)
+        label(name,(256,383),92 if i != 15 else 84,ink)
+        if i==8:
+            for a in range(193,323,42):
+                d.line((a,52,a,287),accent,14)
+                d.line((144,a-88,368,a-88),accent,14)
+            d.rectangle((169,76,343,261),ink,accent,16)
+            d.rectangle((213,121,299,215),accent)
+        if i==10:
+            d.rounded_rectangle((141,94,328,246),19,outline=accent,width=18)
+            d.rectangle((326,140,401,200),accent)
+            for x in (179,211,243): d.line((x,100,x,236),accent,12)
+            d.line((140,130,104,130,104,67),accent,14)
+            d.line((140,204,104,204,104,272),accent,14)
+        if i==12:
+            for x in (154,322): d.rectangle((x,62,x+36,279),accent)
+            for y in (86,220): d.rectangle((187,y,324,y+30),accent)
+            d.line((188,232,324,94),accent,26)
+        if i==13:
+            for y in (190,132,74):
+                pts=[(117,y+50),(180,y),(395,y),(332,y+50)]
+                d.polygon(pts,accent)
+                d.line(pts+[pts[0]],ink,7)
+        if i==15:
+            for x in (153,268):
+                for y in (65,181): d.rounded_rectangle((x,y,x+90,y+90),9,fill=accent)
+    if i not in (8,14,15) or (storage and i in tags):
         for _ in range(310):
             x,y=random.randrange(512),random.randrange(512)
             d.line((x,y,x+random.randrange(-2,22),y+random.randrange(-3,4)),random.choice(['#514239','#b5ab91','#443a31']),1)
@@ -78,15 +114,20 @@ def bc1(im):
     stream=io.BytesIO()
     im.save(stream,format='DDS',pixel_format='DXT1')
     return stream.getvalue()
+if storage:
+    atlas=atlas.resize((1024,1024),Image.Resampling.LANCZOS)
+size=atlas.width
+levels=size.bit_length()
 data=bytearray(bc1(atlas))
-assert data[84:88]==b'DXT1' and len(data)==128+2048*2048//2
-for level in range(1,12):
-    side=2048 >> level
+assert data[84:88]==b'DXT1' and len(data)==128+size*size//2
+for level in range(1,levels):
+    side=size >> level
     mip=atlas.resize((side,side),Image.Resampling.LANCZOS)
     data.extend(bc1(mip)[128:])
 struct.pack_into('<I',data,8,struct.unpack_from('<I',data,8)[0]|0x20000)
-struct.pack_into('<I',data,28,12)
+struct.pack_into('<I',data,28,levels)
 struct.pack_into('<I',data,108,0x401008)
-(out/'PAF_Station.dds').write_bytes(data)
+name='Storage' if storage else 'Station'
+(out/f'PAF_{name}.dds').write_bytes(data)
 # Blender's editable source uses a lossless packed copy.
-atlas.save(out.parent/'art/StationAtlas.png')
+atlas.save(out.parent/f'art/{name}Atlas.png')

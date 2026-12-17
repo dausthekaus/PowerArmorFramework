@@ -1,0 +1,14 @@
+<NXUSTREAM2>
+  <NxuPhysicsCollection id="PAF" sdkVersion="285" nxuVersion="103">
+    <NxSceneDesc id="Crate">
+      <NxActorDesc id="Crate" hasBody="false">
+        <globalPose>1 0 0 0 1 0 0 0 1 0 0 0</globalPose>
+        <NxBoxShapeDesc dimensions="7.6 6 4.61">
+          <NxShapeDesc name="Crate">
+            <localPose>1 0 0 0 1 0 0 0 1 0 9 4.61</localPose>
+          </NxShapeDesc>
+        </NxBoxShapeDesc>
+      </NxActorDesc>
+    </NxSceneDesc>
+  </NxuPhysicsCollection>
+</NXUSTREAM2>

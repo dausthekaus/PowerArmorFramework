@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Meitou.Content;
 using Meitou.Data.Gameplay;
+using Meitou.Data.Gameplay.Construction;
 using Meitou.Data.Ogre;
 using Meitou.Data;
 using Meitou.Data.Fcs;
@@ -54,15 +55,29 @@ foreach (var module in json.RootElement.GetProperty("modules").EnumerateArray())
         throw new Exception($"Wrong installed inventory icon for {id}: {choice}");
 }
 Console.WriteLine("OK packaged DLL loads in the engine's isolated context and resolves the shared model and module icons");
-var bench = Meitou.Data.Gameplay.Construction.MachineData.From(db, db.Find("200-PowerArmorFramework.mod")!);
-if (bench?.Craft?.Options.Count != 19 || !Meitou.Data.Gameplay.Construction.ResearchGate.Unlocked(db, ["2297-gamedata.base"]).Contains("200-PowerArmorFramework.mod"))
+var unlocked = ResearchGate.Unlocked(db, ["2297-gamedata.base"]);
+var bench = MachineData.From(db, db.Find("200-PowerArmorFramework.mod")!);
+if (bench?.Craft?.Options.Count != 19 || !unlocked.Contains("200-PowerArmorFramework.mod"))
     throw new Exception("Missing workbench recipes or research unlock in packaged DLL.");
 Console.WriteLine("OK packaged workbench unlock and nineteen crafting recipes");
+string[][] filters = [
+    ["206-PowerArmorFramework.mod"], ["202-PowerArmorFramework.mod"],
+    ["207-PowerArmorFramework.mod"], ["203-PowerArmorFramework.mod"],
+    json.RootElement.GetProperty("modules").EnumerateArray().Select(m => m.GetProperty("record").GetString()!).ToArray()
+];
+for (int i = 0; i < filters.Length; i++)
+{
+    string id = $"{210 + i}-PowerArmorFramework.mod";
+    if (!unlocked.Contains(id) || MachineData.From(db, db.Find(id)!) is not { IsStorage: true } bin
+        || !bin.StorageLimit.ToHashSet().SetEquals(filters[i]))
+        throw new Exception($"Packaged storage {id} failed research or inventory filter checks.");
+}
+Console.WriteLine("OK packaged storage unlocks and filters for components and modules");
 var data = PopulationData.Create(db, []);
 host.Start(new ModHostOptions([info], db, data, () => null));
 if (host.Mods.Count != 1 || host.Notices.Count != 0 || host.Simulation?.Systems.Count != 1 || host.UiExtensions.Count != 1)
     throw new Exception("Packaged initialization failed: " + string.Join("; ", host.Notices));
-var smith = Meitou.Data.Gameplay.Construction.MachineData.From(db, db.Find("2257-gamedata.base")!)!;
+var smith = MachineData.From(db, db.Find("2257-gamedata.base")!)!;
 if (smith.Craft!.Options.Any(o => pieces.Contains(o.Item)) || !pieces.All(id => bench.Craft.Options.Any(o => o.Item == id))
     || pieces.Sum(id => data.Items.Create(id, 1, 65)!.UnitWeight) != 72)
     throw new Exception("Installed Dorulak crafting exclusivity or graded weight failed.");
@@ -71,4 +86,4 @@ var system = host.Simulation.Systems.Single().Create(new SystemBuildContext(data
 if (system is not IWorldReady || system is not IPausedCommandHandler)
     throw new Exception("Packaged system does not support reloads and paused interaction.");
 Console.WriteLine("OK packaged system supports world reloads and paused interaction");
-Console.WriteLine("PASS 7 isolated loader checks");
+Console.WriteLine("PASS 8 isolated loader checks");

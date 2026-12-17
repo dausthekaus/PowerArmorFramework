@@ -1,4 +1,4 @@
-# Power Armor Framework 0.11.0
+# Power Armor Framework 0.12.0
 
 A power armor upgrade system for **Meitou 0.31.1 or later**. The manifest sets a minimum version only. Future client updates may still require compatibility fixes. Each character has one persistent module grid. The equipped power armor torso sets the grid size and base power. Dorulak 2.4 is available separately and also works as standalone armor.
 
@@ -6,7 +6,7 @@ A power armor upgrade system for **Meitou 0.31.1 or later**. The manifest sets a
 
 Download the ZIP files from [GitHub Releases](https://github.com/dausthekaus/PowerArmorFramework/releases). The automatic source archives are for developers.
 
-- **PowerArmorFramework** includes the compiled mod, workbench, components and eleven modules. It needs a compatible torso to open the module grid.
+- **PowerArmorFramework** includes the compiled mod, workbench, five storage containers, components and eleven modules. It needs a compatible torso to open the module grid.
 - **Dorulak** includes the standalone armor and its integration file. The framework reads this file only when both mods are active.
 
 Close Meitou and back up existing saves and customized mod folders. Extract each ZIP into the Kenshi `mods` directory. Check that the files are at `mods/PowerArmorFramework/PowerArmorFramework.mod` and `mods/Dorulak/Dorulak.mod`, with `powerarmor.json` beside each mod file. Enable the mods you want in the launcher. For a first test with both, follow the steps below.
@@ -30,7 +30,7 @@ The Dorulak Cuirass alone unlocks a 6×6 module grid. Helmets, boots, pants and 
 
 The cuirass and greaves each grant +6 melee defense, for **+12 defense** in total. The base set keeps dodge modifiers, fist protection, coverage, physical resistances, weather protection and stealth penalties. It grants no passive bonuses to attack, martial arts, perception, dexterity, athletics or combat speed. These base attributes are identical with or without the framework.
 
-Standalone Dorulak uses the Heavy Armour Smithy. The framework adds module slots and power, applies the configured weights and moves production to the Power Armor Workbench. Each armor add-on defines its own base stats in its armor records. The Dorulak integration adds a temporary **+30% of trained Strength** while the cuirass is equipped. It works with an empty grid, uses no power and requires no other pieces. Removing the cuirass clears its effect. The standalone armor file is unchanged.
+Standalone Dorulak uses the Heavy Armour Smithy. The framework adds module slots and power, applies the configured weights and moves production to the Power Armor Workbench. Each armor add-on defines its own base stats in its armor records. The Dorulak integration adds a temporary **+40% of trained Strength** while the cuirass is equipped. It works with an empty grid, uses no power and requires no other pieces. Removing the cuirass clears its effect. The standalone armor file is unchanged.
 
 With the framework active, the full Dorulak set weighs **72 kg** at all quality levels. The Cuirass weighs 34 kg, Greaves 20 kg, Boots 8 kg and Helmet 10 kg. This test configuration leaves body coverage, protection, inventory footprints and character bag capacity unchanged.
 
@@ -42,7 +42,7 @@ The Dorulak Cuirass supplies **4 power**. Matching Greaves add **2**, Boots add 
 
 | Mark | Module | Effect | Power | Size |
 | --- | --- | --- | --- | --- |
-| S | Strength | +6 and 15% of trained Strength | Uses 2 | 2×2 |
+| S | Strength | +8 and 15% of trained Strength | Uses 2 | 2×2 |
 | D | Dexterity | +6 and 15% of trained Dexterity | Uses 1 | 2×2 |
 | T | Toughness | +6 and 15% of trained Toughness | Uses 2 | 2×2 |
 | A | Athletics | +6 and 20% of trained Athletics | Uses 4 | 2×2 |
@@ -51,12 +51,12 @@ The Dorulak Cuirass supplies **4 power**. Matching Greaves add **2**, Boots add 
 | MA | Martial Arts | +6 and 20% of trained Martial Arts | Uses 3 | 2×2 |
 | + | Generator | +6 capacity | Supplies 6 | 2×2 |
 | V | Computerized Visor | +20 Perception and +20 Crossbows | Uses 4 | 2×1 |
-| S+ | Improved Servos | +20 Strength | Uses 4 | 3×3 |
+| S+ | Improved Servos | +30 Strength | Uses 4 | 3×3 |
 | LP | Lightweight Plates | −25% equipped suit weight | Passive, 0 | 3×3 |
 
 The three specialized modules fit together on the full suit at **8 / 8**. Place both 3×3 modules side by side and the visor below them. Lightweight Plates reduce the full set from 72 to 54 kg. A second copy reduces the remaining weight to 40.5 kg. The plates keep working during a power shortage. Unequipped items and unrelated gear keep their normal weight.
 
-With 50 trained Strength, the cuirass grants 15. Each Strength module adds another 13.5, so one module gives 78.5 total and two give 92. The percentages use the same trained value and never compound. The grid shows the current contribution of each active module. The summary includes the cuirass as well.
+With 50 trained Strength, the cuirass grants 20. Each Strength module adds another 15.5, so one module gives 85.5 total and two give 101 before other game modifiers. The percentages use the same trained value and never compound. The grid shows the current contribution of each active module. **ACTIVE BONUSES** lists the combined contribution of the cuirass and powered modules by attribute, plus generator output and the effective percentage of suit weight removed. It updates when you toggle a module or lose power.
 
 All seven standard attribute modules and two generators fill the complete Dorulak set’s grid at **18 / 20** power. A drop that exceeds the budget leaves the item in your hand or in the source inventory.
 
@@ -72,9 +72,20 @@ The component recipes changed in 0.6.0. Finish or cancel earlier jobs and empty 
 
 Research **Plate Armour Crafting** under **Smithing**. In **Build → CRAFTING**, select **Power Armor Workbench** and place it indoors. Construction takes 6 Iron Plates and 2 Electrical Components. The bench draws 10 power and uses one worker's Armour Smithing skill. The station has a custom model and collision. The diagnostic terminal and armor hooks are decorative. Each component has its own model and icon, occupies 2×2 cells and stacks up to 10.
 
+### Storage and automatic hauling
+
+![Labelled component crates and module chest](art/Storage.png)
+
+**Plate Armour Crafting** also unlocks five containers in **Build → STORAGE**. Each costs **1 Iron Plate**. The four component crates can also be placed outdoors. The module chest requires indoor placement.
+
+- **Storage: Microprocessors**, **Storage: Servomotors**, **Storage: Powered Frames** and **Storage: Reinforced Plates** each hold 100 units of the named part.
+- **Storage: Power Armor Modules** is a compact 9×9 chest that accepts all registered upgrade modules, including those from loaded add-ons.
+
+Place the containers near the workbench. Select a hauler, enable **Jobs** and **Shift + right-click** each container to add a permanent hauling job. Assign a smith to the bench and queue the recipes. For example, the hauler stores finished Microprocessors and Servomotors, and the smith can fetch them for a queued Powered Frame. Use **Repeat Queue** on separate benches for continuous production. On one bench, turn repeat off when switching to the next stage.
+
 ### Armor production
 
-Every component recipe uses one unit of each ingredient. Collect each stack before switching recipes. You can make all four at the same workbench.
+Every component recipe uses one unit of each ingredient. You can make all four at the same workbench.
 
 | Component | Ingredients | Base hours |
 | --- | --- | ---: |
@@ -170,6 +181,6 @@ python3 scripts/deploy.py
 
 The checks use the installed Dorulak 2.4 from the separate download. To use a different location, set `DORULAK_MOD` to the full path of `Dorulak.mod`. In the original development workspace the package script can also build the standalone mod from the sibling Dorulak project. With that project or an explicit `DORULAK_MOD` pointing to the tested 2.4 build, use `python3 scripts/deploy.py --update-dorulak` to upgrade a stock Dorulak 2.2 or 2.3 installation and back up its binary. A regular deployment updates the framework and its integration only.
 
-The game assets in `workbench/` are ready to use. The Blender scripts generate `art/Power Armor Workbench.blend`, `art/Power Armor Components.blend` and `art/Power Armor Module.blend` with editable meshes and a packed texture. To regenerate the design, use `python3 art/atlas.py` with NumPy, Pillow and Source Code Pro on Fedora, then `blender -b -noaudio --python-exit-code 1 --python art/station.py` with Kenshi IO Tools enabled. Run the same Blender command with `art/components.py` to rebuild the four part meshes and their inventory icons. Run `python3 scripts/build_icons.py` to export the shared module case and render its eleven inventory icons with Blender. Regeneration replaces the corresponding editable file and preview. Save manual edits separately.
+The game assets in `workbench/` are ready to use. The Blender scripts generate `art/Power Armor Workbench.blend`, `art/Power Armor Components.blend` and `art/Power Armor Module.blend` with editable meshes and a packed texture. To regenerate the design, use `python3 art/atlas.py` with NumPy, Pillow and Source Code Pro on Fedora, then `blender -b -noaudio --python-exit-code 1 --python art/station.py` with Kenshi IO Tools enabled. Run the same Blender command with `art/components.py` to rebuild the four part meshes and their inventory icons. Run `python3 scripts/build_icons.py --storage` to rebuild the labelled crates, module chest, collision shapes, shared atlas and editable `art/Power Armor Storage.blend`. Run `python3 scripts/build_icons.py` to export the shared module case and render its eleven inventory icons with Blender. Regeneration replaces the corresponding editable file and preview. Save manual edits separately.
 
 Build overrides include `DOTNET`, `MEITOU_DIRECTORY` and `KENSHI_ROOT`. Pass `--mods-dir` to deploy to a different installation. The installer checks package hashes, backs up the previous version and load order outside the mods directory, and preserves customized registries. The checks exercise native inventory controls, paused commands and save/load with the installed Meitou assemblies. Visual verification still requires an in-game session.

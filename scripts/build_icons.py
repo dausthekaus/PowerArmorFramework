@@ -6,7 +6,7 @@ import subprocess
 import tempfile
 
 
-def build():
+def build(script="modules.py"):
     env = dict(os.environ, ALSOFT_DRIVERS="null")
     art = Path(__file__).resolve().parents[1]/"art"
     with tempfile.TemporaryDirectory(prefix="paf-ocio-") as tmp:
@@ -22,8 +22,13 @@ def build():
             target.write_text(config.replace('"icc:luts:filmic"', f'"{search}"'))
             env["OCIO"] = str(target)
         subprocess.run(["blender", "-b", "-noaudio", "-t", "6", "--python-exit-code", "1",
-                        "--python", str(art/"modules.py")], env=env, check=True)
+                        "--python", str(art/script)], env=env, check=True)
 
 
 if __name__ == "__main__":
-    build()
+    import sys
+    if "--storage" in sys.argv:
+        subprocess.run([sys.executable, str(Path(__file__).resolve().parents[1]/"art/atlas.py"), "--storage"], check=True)
+        build("storage.py")
+    else:
+        build()

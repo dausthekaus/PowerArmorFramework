@@ -8,4 +8,5 @@ __pycache__/
 *.blend[0-9]*
 art/*.blend
 art/StationAtlas.png
+art/StorageAtlas.png
 AGENTS.md

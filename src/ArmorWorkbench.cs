@@ -9,6 +9,10 @@ internal static class ArmorWorkbench
     internal const string Building = "200-PowerArmorFramework.mod", Function = "201-PowerArmorFramework.mod",
         Servo = "202-PowerArmorFramework.mod", Plating = "203-PowerArmorFramework.mod",
         Processor = "206-PowerArmorFramework.mod", Frame = "207-PowerArmorFramework.mod";
+    internal const string ProcessorBin = "210-PowerArmorFramework.mod", ServoBin = "211-PowerArmorFramework.mod",
+        FrameBin = "212-PowerArmorFramework.mod", PlateBin = "213-PowerArmorFramework.mod",
+        ModuleChest = "214-PowerArmorFramework.mod";
+    internal const string StorageMaterial = "215-PowerArmorFramework.mod";
     internal const string PlateTech = "2297-gamedata.base", Iron = "42159-gamedata.base",
         Electrical = "42164-gamedata.base", ArmorPlate = "2288-gamedata.base", Steel = "579-gamedata.base",
         Alloy = "42160-gamedata.base", Copper = "42158-gamedata.base";
@@ -146,6 +150,59 @@ internal static class ArmorWorkbench
             records.Add(new FcsRecord { StringId = piece, Name = armor.BaseName, RecordType = armor.Type, Flags = 1,
                 Floats = { ["weight kg"] = kg } });
         }
+        records.Add(new FcsRecord
+        {
+            StringId = StorageMaterial, RecordType = FcsRecordType.MaterialSpec, Name = "PAF - storage enamel",
+            Ints = { ["material type"] = 0 },
+            Floats = { ["tile X"] = 1, ["tile Y"] = 1, ["specular mult"] = .35f },
+            Filenames = { ["texture map"] = Asset("Storage.dds") }
+        });
+        // Use the game's resource storage functionality so both hauling jobs and manual
+        // transfers honor the same item filters. A single allowed item uses one native stack.
+        void Storage(string id, string key, int partNumber, string asset, params string[] allowed)
+        {
+            bool modules = id == ModuleChest;
+            var source = Require(modules ? "56129-rebirth.mod" : "48465-rebirth.mod", FcsRecordType.Building);
+            var body = new FcsRecord
+            {
+                StringId = $"{partNumber}-PowerArmorFramework.mod", RecordType = FcsRecordType.BuildingPart, Name = text[key],
+                Ints = { ["material match chance"] = 100 }, Bools = { ["affects footprint"] = true },
+                Floats = { ["density"] = 1 },
+                Filenames = { ["phs or mesh"] = Asset(asset + ".mesh"),
+                    ["xml collision"] = Asset(modules ? "Chest_COL.xml" : "Crate_COL.xml") }
+            };
+            body.References["material"] = [Link(StorageMaterial)];
+            records.Add(body);
+            var box = new FcsRecord { StringId = id, RecordType = FcsRecordType.Building, Name = text[key] };
+            foreach (var pair in source.Ints) box.Ints[pair.Key] = pair.Value;
+            foreach (var pair in source.Floats) box.Floats[pair.Key] = pair.Value;
+            foreach (var pair in source.Bools) box.Bools[pair.Key] = pair.Value;
+            box.Strings["building category"] = "STORAGE";
+            box.Strings["building group"] = "";
+            box.Strings["Description"] = text[key + "Description"];
+            box.Bools["has inventory"] = true;
+            box.Ints["itemtype limit"] = (int)FcsRecordType.Item;
+            box.Ints["build materials"] = 1;
+            box.Floats["scale"] = 1;
+            box.Floats["building height"] = modules ? 6.54f : 9.22f;
+            box.Ints["storage size width"] = box.Ints["storage size height"] = modules ? 9 : 2;
+            box.Floats["stackable bonus mult"] = modules ? 1 : 100;
+            box.References["parts"] = [new(body.StringId, 0, 100, 0)];
+            box.References["construction"] = [Link(Iron, 1)];
+            box.References["functionality"] = [Link(Require("1518-gamedata.base", FcsRecordType.BuildingFunctionality).StringId)];
+            box.References["limit inventory"] = allowed.Select(item => Link(item)).ToList();
+            records.Add(box);
+            unlock.References["enable buildings"].Add(Link(id));
+        }
+
+        Storage(ProcessorBin, "processorBin", 216, "ProcessorBin", Processor);
+        Storage(ServoBin, "servoBin", 217, "ServoBin", Servo);
+        Storage(FrameBin, "frameBin", 218, "FrameBin", Frame);
+        Storage(PlateBin, "plateBin", 219, "PlateBin", Plating);
+        // An empty filter means unrestricted storage. Never register an unfiltered module chest.
+        if (catalog.Modules.Count > 0)
+            Storage(ModuleChest, "moduleChest", 220, "ModuleChest", catalog.Modules.Select(m => m.Record).ToArray());
+
         var ids = new HashSet<string>(StringComparer.Ordinal);
         foreach (var record in records)
             if (!ids.Add(record.StringId) || (!record.IsModified && db.Find(record.StringId) is not null))

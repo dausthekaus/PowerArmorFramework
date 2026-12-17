@@ -9,8 +9,9 @@ namespace PowerArmorFramework;
 
 internal sealed record CellView(string Record, string Name, string Icon, int X, int Y, int Width, int Height, string Bonus, bool Online, bool SwitchedOff);
 internal sealed record AvailableView(string Record, string Name, string Icon, int Count, int StoredX = -1, int StoredY = -1, int Width = 0, int Height = 0);
+internal readonly record struct BonusView(string Name, string Value);
 internal sealed record ArmorView(CharacterId Character, string Name, TorsoDefinition Torso, int Revision, bool KitGranted,
-    CellView[] Installed, AvailableView[] Available, string Bonuses, string Message, int Used, int Capacity, int Demand);
+    CellView[] Installed, AvailableView[] Available, BonusView[] Bonuses, string Message, int Used, int Capacity, int Demand);
 
 /// <summary>All inventory and attribute changes happen in serial simulation phases, including paused commands.</summary>
 internal sealed class ArmorSystem(ArmorCatalog catalog, ItemFactory factory, Action<string> log)
@@ -231,8 +232,10 @@ internal sealed class ArmorSystem(ArmorCatalog catalog, ItemFactory factory, Act
             var power = ResolvePower(fitted, torso, inventory);
             var totals = new Dictionary<StatsEnumerated, float>();
             float weightFactor = 1;
+            int generated = 0;
             foreach (var module in power.Online.Values)
             {
+                generated += module.EnergyGeneration;
                 if (module.ReducesWeight) weightFactor *= 1 - module.Bonus / 100f;
                 if (!module.IsStat) continue;
                 totals[module.Stat] = totals.GetValueOrDefault(module.Stat) + ModuleAmount(stats, module);
@@ -277,10 +280,14 @@ internal sealed class ArmorSystem(ArmorCatalog catalog, ItemFactory factory, Act
                     "", 1, m.Item.X, m.Item.Y, m.Width, m.Height));
             var available = overflow.Concat(AvailableItems(inventory).Where(i => catalog.Module(i.Record) is not null).GroupBy(i => i.Record)
                 .Select(g => new AvailableView(g.Key, catalog.Module(g.Key)!.Name, catalog.Module(g.Key)!.IconPath, g.Sum(i => i.Quantity)))).ToArray();
-            string bonuses = totals.Count == 0 ? catalog.Text["none"] : string.Join("\n", totals.OrderBy(p => p.Key)
-                .Select(p => $"{catalog.Text[p.Key + "Short"]} +{p.Value:0.#}").Chunk(4)
-                .Select(line => string.Join("   ", line)));
-            views[id] = new ArmorView(id, cold.Name, torso, grid.Revision, grid.KitGranted, installed, available, bonuses, catalog.Text[grid.Message],
+            // Report the same totals we actually applied, including the torso and duplicate modules.
+            var bonuses = totals.OrderBy(p => p.Key)
+                .Select(p => new BonusView(catalog.Text[p.Key.ToString()], $"+{p.Value:0.#}")).ToList();
+            if (weightFactor < 1)
+                bonuses.Add(new(catalog.Text["weightEffect"], $"-{(1 - weightFactor) * 100:0.##}%"));
+            if (generated > 0)
+                bonuses.Add(new(catalog.Text["generators"], $"+{generated} {catalog.Text["energyUnit"]}"));
+            views[id] = new ArmorView(id, cold.Name, torso, grid.Revision, grid.KitGranted, installed, available, bonuses.ToArray(), catalog.Text[grid.Message],
                 power.Used, power.Capacity, power.Demand);
         }
         foreach (var gone in _grids.Keys.Where(id => !present.Contains(id)).ToArray()) _grids.Remove(gone);

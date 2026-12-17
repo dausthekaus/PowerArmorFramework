@@ -61,6 +61,7 @@ try:
         output = stage/rel
         # Only migrate stock registry versions. Never replace locally tuned modules.
         if rel.as_posix() == "powerarmor.json" and output.exists() and sha(output) not in {
+                "c6a1ae3208056e67ec8e2ead72a0cb6b6ea050791f8b89eba25bb637af3e8be4",
                 "58414b03c5d2f75102350c954e5439851290f549cbf2b6567c7ea327c0671e5b",
                 "aa425a6a4741ee19977bd386ab3ddd163939a744a592c90749117b87022847fb",
                 "fb9712fddda54002e10c3f392a98f75ad7a7bbf4e332d63cbb68bbd74f610108",
@@ -88,6 +89,7 @@ try:
     installed = True
     # Replace only the unmodified legacy set registration. Custom packs retain their settings.
     if integration.exists() and sha(integration) not in {
+            "d9342fe26187c452ab4c119d1eaf494ad006b744981d07d04d1428c3a3af1ee0",
             "1260d457b6849edbac995d9c90417732d7da14374762f4815f51b26fcd6eda5b",
             "d489a5cfb9477fbb621295adb73a27f5f9b5151c25ba1f7ffa5b47c0046105e6",
             "57fefc745b0c68967a7b841ff52e96166c6b86edd6e6fad958a57051227be410",

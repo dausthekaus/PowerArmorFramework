@@ -53,7 +53,7 @@ try:
     checked = json.loads(report.read_text())
     checked["dorulakSha256"] = hashlib.sha256(dorulak.read_bytes()).hexdigest()
     checked["isolatedLoaderChecked"] = True
-    checked["checks"] += 7
+    checked["checks"] += 8
     report.write_text(json.dumps(checked, indent=2)+"\n")
     print(f"PASS {checked['checks']} total checks; package ready for deployment.")
 except BaseException:
