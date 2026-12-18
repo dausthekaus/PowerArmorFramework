@@ -69,6 +69,17 @@ foreach (var (id, original) in standalone)
 Check(modules.Records.Where(r => r.RecordType == FcsRecordType.Armour).All(r =>
     r.Ints.Count == 0 && r.Floats.Keys.SequenceEqual(new[] { "weight kg" })),
     "armor edits are limited to explicitly configured weights");
+// The optional C1 pack ships separately. Check its layout even with the 2.4 baseline installed.
+var c1Dir = Path.Combine(repo, "integrations", "Dorulak-C1");
+var c1Pack = JsonSerializer.Deserialize<PackDefinition>(File.ReadAllText(Path.Combine(c1Dir, "powerarmor.json")), ArmorCatalog.Json)!;
+Check(c1Pack.Armours.Single(a => a.Torso == "10-Dorulak.mod") is { GridWidth: 6, GridHeight: 6 }
+    && c1Pack.Armours.Single(a => a.Torso == "24-Dorulak.mod") is { GridWidth: 6, GridHeight: 5, EnergyCapacity: 4 },
+    "the C1 registry preserves the original grid and removes one row only for C1");
+var silent = c1Pack.Modules.Single();
+Check(silent.Stat == StatsEnumerated.Stealth && silent is { Bonus: 8, BonusPercent: 20, Width: 2, Height: 2, EnergyCost: 2 }
+    && File.Exists(Path.Combine(c1Dir, "icons", silent.Icon)) && silent.Tooltip(catalog.Text).Contains("Stealth")
+    && silent.Description(catalog.Text).Contains(catalog.Text["c1.silent_servos.description"]),
+    "Silent Servos use the Stealth attribute, icon and localized description");
 Check(!catalog.EnableTestKit, "stock production settings disable test kits");
 Check(previousSmithy.Count(r => catalog.CraftPieces.Contains(r.TargetStringId)) == 4 &&
     db.Find("2296-gamedata.base")!.GetReferences("armour crafts").SequenceEqual(previousSmithy.Where(r => !catalog.CraftPieces.Contains(r.TargetStringId))),

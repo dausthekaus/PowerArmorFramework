@@ -1,0 +1,73 @@
+{
+  "formatVersion": 1,
+  "armours": [
+    {
+      "id": "dorulak",
+      "name": "Dorulak",
+      "torso": "10-Dorulak.mod",
+      "gridWidth": 6,
+      "gridHeight": 6,
+      "energyCapacity": 4,
+      "pieceEnergy": {
+        "16-Dorulak.mod": 2,
+        "19-Dorulak.mod": 1,
+        "21-Dorulak.mod": 1
+      },
+      "strengthPercent": 40,
+      "exclusiveCrafting": true,
+      "pieceWeightsKg": {
+        "10-Dorulak.mod": 34,
+        "16-Dorulak.mod": 20,
+        "19-Dorulak.mod": 8,
+        "21-Dorulak.mod": 10
+      },
+      "craftPieces": [
+        "10-Dorulak.mod",
+        "16-Dorulak.mod",
+        "19-Dorulak.mod",
+        "21-Dorulak.mod"
+      ]
+    },
+    {
+      "id": "dorulak_c1",
+      "name": "Dorulak C1",
+      "torso": "24-Dorulak.mod",
+      "gridWidth": 6,
+      "gridHeight": 5,
+      "energyCapacity": 4,
+      "pieceEnergy": {
+        "25-Dorulak.mod": 2,
+        "26-Dorulak.mod": 1,
+        "27-Dorulak.mod": 1
+      },
+      "strengthPercent": 20,
+      "exclusiveCrafting": true,
+      "pieceWeightsKg": {
+        "24-Dorulak.mod": 16,
+        "25-Dorulak.mod": 10,
+        "26-Dorulak.mod": 4,
+        "27-Dorulak.mod": 6
+      },
+      "craftPieces": [
+        "24-Dorulak.mod",
+        "25-Dorulak.mod",
+        "26-Dorulak.mod",
+        "27-Dorulak.mod"
+      ]
+    }
+  ],
+  "modules": [
+    {
+      "id": "c1.silent_servos",
+      "record": "32-Dorulak.mod",
+      "name": "PAF - Silent Servos",
+      "attribute": "Stealth",
+      "width": 2,
+      "height": 2,
+      "energyCost": 2,
+      "bonus": 8,
+      "bonusPercent": 20,
+      "icon": "c1_silent.png"
+    }
+  ]
+}

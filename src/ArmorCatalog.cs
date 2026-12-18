@@ -187,7 +187,7 @@ internal sealed class ArmorCatalog(ArmorText text)
                 || string.IsNullOrWhiteSpace(module.Name) || !float.IsFinite(module.Bonus) || module.BonusPercent is < 0 or > 100
                 || (module.IsGenerator
                     ? module.Bonus != 0 || module.BonusPercent != 0 || module.EnergyCost != 0 || module.EnergyGeneration is < 1 or > 1000
-                    : module.Attribute is not ("Strength" or "Dexterity" or "Toughness" or "Athletics"
+                    : module.Attribute is not ("Strength" or "Dexterity" or "Toughness" or "Athletics" or "Stealth"
                         or "Perception" or "MeleeAttack" or "MartialArts" or "Visor" or "ImprovedServos" or "WeightReduction")
                         || (module.Attribute is "Visor" or "ImprovedServos" or "WeightReduction" && module.BonusPercent != 0)
                         || (module.ReducesWeight && module.Bonus >= 100)

@@ -1,13 +1,13 @@
-# Power Armor Framework 0.12.0
+# Power Armor Framework 0.12.1
 
-A power armor upgrade system for **Meitou 0.31.1 or later**. The manifest sets a minimum version only. Future client updates may still require compatibility fixes. Each character has one persistent module grid. The equipped power armor torso sets the grid size and base power. Dorulak 2.4 is available separately and also works as standalone armor.
+A power armor upgrade system for **Meitou 0.31.1 or later**. The manifest sets a minimum version only. Future client updates may still require compatibility fixes. Each character has one persistent module grid. The equipped power armor torso sets the grid size and base power. The separate Dorulak download includes both the original heavy suit and the lighter C1. Both suits also work without the framework.
 
 ## Install the public beta
 
 Download the ZIP files from [GitHub Releases](https://github.com/dausthekaus/PowerArmorFramework/releases). The automatic source archives are for developers.
 
 - **PowerArmorFramework** includes the compiled mod, workbench, five storage containers, components and eleven modules. It needs a compatible torso to open the module grid.
-- **Dorulak** includes the standalone armor and its integration file. The framework reads this file only when both mods are active.
+- **Dorulak-C1** includes both suits, the Silent Servos module and the integration file. Install it in place of the older Dorulak folder. If you use the framework, update both ZIPs together. Older framework versions cannot read the new Stealth module.
 
 Close Meitou and back up existing saves and customized mod folders. Extract each ZIP into the Kenshi `mods` directory. Check that the files are at `mods/PowerArmorFramework/PowerArmorFramework.mod` and `mods/Dorulak/Dorulak.mod`, with `powerarmor.json` beside each mod file. Enable the mods you want in the launcher. For a first test with both, follow the steps below.
 
@@ -24,9 +24,25 @@ Close Meitou and back up existing saves and customized mod folders. Extract each
 
 The workbench lists the effect, power and grid size in the recipe and queue details. Hover over a module stat for its description. The inventory item also shows the description. Percentage bonuses use the trained attribute.
 
-The Dorulak Cuirass alone unlocks a 6×6 module grid. Helmets, boots, pants and items in a bag never unlock it. Unequipping the torso hides MODULES and suspends bonuses. Your character keeps their installed modules and positions when changing or trading armor. The grid closes with the inventory or when the inventory owner changes.
+The original Dorulak Cuirass opens a 6×6 grid. The C1 Cuirass opens a 6×5 grid. Helmets, boots, pants and items in a bag never unlock it. Unequipping the torso hides MODULES and suspends bonuses. Your character keeps their installed modules and positions when changing or trading armor. The grid closes with the inventory or when the inventory owner changes.
 
-### Dorulak 2.4
+### Dorulak C1
+
+Choose **Wanderer Dorulak C1** for a new game with all four pieces equipped. For an existing character, research **Dorulak Power Armour** and craft the C1 pieces. The two suits use the same research. The C1 mantle comes with the greaves. The footwear adapts to the character model.
+
+| Full set with the framework | Original | C1 |
+| --- | --- | --- |
+| Module grid | 6×6 | 6×5 |
+| Weight | 72 kg | 36 kg |
+| Melee defense | +12 | +6 |
+| Cuirass Strength assist | +40% | +20% |
+| Power with matching pieces | 8 | 8 |
+
+C1 trades protection for mobility and quieter movement. The torso and legs are medium armor, while the helmet and footwear are light. The new flexible lining covers the neck, waist, arms, hips and knees during movement. Unusual body proportions may still clip.
+
+If a module reaches into row six when you switch to C1, it stays saved but inactive. Click **Recover** to move it back to inventory, or switch to the original cuirass to use the full grid again.
+
+### Original Dorulak
 
 The cuirass and greaves each grant +6 melee defense, for **+12 defense** in total. The base set keeps dodge modifiers, fist protection, coverage, physical resistances, weather protection and stealth penalties. It grants no passive bonuses to attack, martial arts, perception, dexterity, athletics or combat speed. These base attributes are identical with or without the framework.
 
@@ -38,7 +54,7 @@ A smaller torso activates only modules that fit entirely within its grid. Click 
 
 ## Suit power
 
-The Dorulak Cuirass supplies **4 power**. Matching Greaves add **2**, Boots add **1** and the Helmet adds **1** for **8 power** with all four pieces equipped. Carried spares supply no power. Each generator adds **6** while its entire footprint fits. The meter shows power used and the current limit. All eleven modules share a physical case. Letters, symbols and color bands distinguish the inventory icons.
+Each Dorulak cuirass supplies **4 power**. Matching Greaves add **2**, Boots add **1** and the Helmet adds **1** for **8 power** with all four pieces equipped. Carried spares supply no power. Each generator adds **6** while its entire footprint fits. The meter shows power used and the current limit. The eleven built-in modules and Silent Servos share a physical case. Letters, symbols and color bands distinguish the inventory icons.
 
 | Mark | Module | Effect | Power | Size |
 | --- | --- | --- | --- | --- |
@@ -52,13 +68,14 @@ The Dorulak Cuirass supplies **4 power**. Matching Greaves add **2**, Boots add 
 | + | Generator | +6 capacity | Supplies 6 | 2×2 |
 | V | Computerized Visor | +20 Perception and +20 Crossbows | Uses 4 | 2×1 |
 | S+ | Improved Servos | +30 Strength | Uses 4 | 3×3 |
+| STL | Silent Servos (Dorulak C1 pack) | +8 and 20% of trained Stealth | Uses 2 | 2×2 |
 | LP | Lightweight Plates | −25% equipped suit weight | Passive, 0 | 3×3 |
 
-The three specialized modules fit together on the full suit at **8 / 8**. Place both 3×3 modules side by side and the visor below them. Lightweight Plates reduce the full set from 72 to 54 kg. A second copy reduces the remaining weight to 40.5 kg. The plates keep working during a power shortage. Unequipped items and unrelated gear keep their normal weight.
+The three specialized modules fit together on either full suit at **8 / 8**. Place both 3×3 modules side by side and the visor below them. Lightweight Plates reduce the original set from 72 to 54 kg and C1 from 36 to 27 kg. A second copy brings those weights to 40.5 kg and 20.25 kg respectively. The plates keep working during a power shortage. Unequipped items and unrelated gear keep their normal weight.
 
-With 50 trained Strength, the cuirass grants 20. Each Strength module adds another 15.5, so one module gives 85.5 total and two give 101 before other game modifiers. The percentages use the same trained value and never compound. The grid shows the current contribution of each active module. **ACTIVE BONUSES** lists the combined contribution of the cuirass and powered modules by attribute, plus generator output and the effective percentage of suit weight removed. It updates when you toggle a module or lose power.
+With 50 trained Strength, the original cuirass grants 20. Each Strength module adds another 15.5, so one module gives 85.5 total and two give 101 before other game modifiers. The percentages use the same trained value and never compound. The grid shows the current contribution of each active module. **ACTIVE BONUSES** lists the combined contribution of the cuirass and powered modules by attribute, plus generator output and the effective percentage of suit weight removed. It updates when you toggle a module or lose power.
 
-All seven standard attribute modules and two generators fill the complete Dorulak set’s grid at **18 / 20** power. A drop that exceeds the budget leaves the item in your hand or in the source inventory.
+The seven built-in attribute modules and two generators fill the original Dorulak grid at **18 / 20** power. A drop that exceeds the budget leaves the item in your hand or in the source inventory.
 
 **Off** means you switched that copy off. It stays in the grid and contributes no bonuses, power draw or generation. This choice persists across saves and suit changes. Older saves start with every module enabled.
 
@@ -94,7 +111,7 @@ Every component recipe uses one unit of each ingredient. You can make all four a
 | Powered Frame | Microprocessor + Servomotor | 2 |
 | Reinforced Plates | Armour Plating + Steel Bars | 1 |
 
-Research **Dorulak Power Armour** to unlock the four Dorulak pieces. Every armor recipe at this station draws **Powered Frame + Reinforced Plates** in proportion to coverage. With the framework enabled, only the Power Armor Workbench can make Dorulak. All other Heavy Armour Smithy recipes remain available.
+Research **Dorulak Power Armour** to unlock all four pieces of each suit. Every armor recipe at this station draws **Powered Frame + Reinforced Plates** in proportion to coverage. With the framework enabled, only the Power Armor Workbench can make Dorulak. All other Heavy Armour Smithy recipes remain available.
 
 **One full Dorulak set** starts with 18 Steel Bars and 9 each of Electrical Components, Copper Alloy Plates, Copper and Armour Plating. Workbench construction and module costs are separate.
 
@@ -122,9 +139,10 @@ Each module uses a Microprocessor and one other ingredient. Equip a registered t
 | Martial Arts | 1 Microprocessor + 2 Armour Plating | 2 |
 | Computerized Visor | 1 Microprocessor + 4 Electrical Components | 2 |
 | Improved Servos | 1 Microprocessor + 3 Servomotors | 2 |
+| Silent Servos (Dorulak C1 pack) | 1 Microprocessor + 2 Servomotors | 2 |
 | Lightweight Plates | 1 Microprocessor + 2 Reinforced Plates | 2 |
 
-Including processors, one of each of the eleven modules takes 38 base work hours and uses 20 Electrical Components, 13 Copper Alloy Plates, 8 Steel Bars, 5 Armour Plating and 5 Copper.
+Including processors, one of each of the eleven built-in modules takes 38 base work hours and uses 20 Electrical Components, 13 Copper Alloy Plates, 8 Steel Bars, 5 Armour Plating and 5 Copper.
 
 ## Optional test kit
 
@@ -154,7 +172,7 @@ Place a file named `powerarmor.json` beside your mod's `.mod` file. Replace the 
 }
 ```
 
-Register each torso separately with a unique ID and an ARMOUR record in the body slot (5). The optional integer `energyCapacity` ranges from 0 to 1000 and defaults to 5. The optional `pieceEnergy` map assigns 1 to 1000 power to each matching accessory record when equipped. Each record counts once. Lightweight Plates affect the torso and equipped items registered for this set through crafting, accessory power or legacy pieces. Set `strengthPercent` from 0 to 100 to add a percentage of trained Strength while equipped. It defaults to 0. Each dimension accepts 1 to 8 cells and defaults to 4. The included 2×2 modules need at least two cells on each side. Legacy `pieces` lists with one body record still work. Only successfully loaded mods participate. See `integrations/Dorulak/powerarmor.json` in the source project. The integration file goes beside Dorulak.mod. Its changes apply in memory only while the framework is enabled.
+Register each torso separately with a unique ID and an ARMOUR record in the body slot (5). The optional integer `energyCapacity` ranges from 0 to 1000 and defaults to 5. The optional `pieceEnergy` map assigns 1 to 1000 power to each matching accessory record when equipped. Each record counts once. Lightweight Plates affect the torso and equipped items registered for this set through crafting, accessory power or legacy pieces. Set `strengthPercent` from 0 to 100 to add a percentage of trained Strength while equipped. It defaults to 0. Each dimension accepts 1 to 8 cells and defaults to 4. The included 2×2 modules need at least two cells on each side. Legacy `pieces` lists with one body record still work. Only successfully loaded mods participate. Use `integrations/Dorulak/powerarmor.json` for the older 2.4 package. The C1 download already includes the registry and module icon from `integrations/Dorulak-C1/` for both suits. The integration file goes beside Dorulak.mod. Its changes apply in memory only while the framework is enabled.
 
 `craftPieces` is optional. List each ARMOUR record you want to make at the Power Armor Workbench, including the torso if applicable. Your mod still controls research unlocks. Omit the list to register a torso for modules only.
 
@@ -164,7 +182,7 @@ Set `exclusiveCrafting` to `true` to remove the listed pieces from other station
 
 Specialized modules use fixed effects with zero bonusPercent. Visor applies the same bonus to Perception and Crossbows. ImprovedServos adds flat Strength. WeightReduction applies a percentage above 0 and below 100 to equipped suit weight and permits an energy cost of zero.
 
-Use the framework's `powerarmor.json` as a reference. Each module needs a unique `id`, a new ITEM record ID in `record`, a display `name`, an `attribute` (Strength, Dexterity, Toughness, Athletics, Perception, MeleeAttack or MartialArts), a positive `bonus` up to 100, `width` and `height` from 1 to 4, and the filename of a PNG in the pack's `icons/` folder. Set `bonusPercent` to an integer from 0 to 100 for the additional percentage of the trained attribute. Existing packs default to zero. Set `energyCost` to an integer from 1 to 1000 (default 1). A generator instead uses `"attribute": "Generator"`, zero for `bonus`, `bonusPercent` and `energyCost`, and a positive `energyGeneration` up to 1000. Keep published IDs and dimensions stable for saved games. The test kit includes all registered modules. Invalid packs are skipped and logged.
+Use the framework's `powerarmor.json` as a reference. Each module needs a unique `id`, a new ITEM record ID in `record`, a display `name`, an `attribute` (Strength, Dexterity, Toughness, Athletics, Stealth, Perception, MeleeAttack or MartialArts), a positive `bonus` up to 100, `width` and `height` from 1 to 4, and the filename of a PNG in the pack's `icons/` folder. Set `bonusPercent` to an integer from 0 to 100 for the additional percentage of the trained attribute. Existing packs default to zero. Set `energyCost` to an integer from 1 to 1000 (default 1). A generator instead uses `"attribute": "Generator"`, zero for `bonus`, `bonusPercent` and `energyCost`, and a positive `energyGeneration` up to 1000. Keep published IDs and dimensions stable for saved games. The test kit includes all registered modules. Invalid packs are skipped and logged.
 
 ## Translate the interface
 
@@ -179,7 +197,7 @@ python3 scripts/package.py
 python3 scripts/deploy.py
 ```
 
-The checks use the installed Dorulak 2.4 from the separate download. To use a different location, set `DORULAK_MOD` to the full path of `Dorulak.mod`. In the original development workspace the package script can also build the standalone mod from the sibling Dorulak project. With that project or an explicit `DORULAK_MOD` pointing to the tested 2.4 build, use `python3 scripts/deploy.py --update-dorulak` to upgrade a stock Dorulak 2.2 or 2.3 installation and back up its binary. A regular deployment updates the framework and its integration only.
+The baseline checks use Dorulak 2.4 from the 0.12.0 beta. Keep the C1 registry and icon together when deploying the newer pack. To use a different location, set `DORULAK_MOD` to the full path of `Dorulak.mod`. In the original development workspace the package script can also build the standalone mod from the sibling Dorulak project. With that project or an explicit `DORULAK_MOD` pointing to the tested 2.4 build, use `python3 scripts/deploy.py --update-dorulak` to upgrade a stock Dorulak 2.2 or 2.3 installation and back up its binary. A regular deployment updates the framework and its integration only.
 
 The game assets in `workbench/` are ready to use. The Blender scripts generate `art/Power Armor Workbench.blend`, `art/Power Armor Components.blend` and `art/Power Armor Module.blend` with editable meshes and a packed texture. To regenerate the design, use `python3 art/atlas.py` with NumPy, Pillow and Source Code Pro on Fedora, then `blender -b -noaudio --python-exit-code 1 --python art/station.py` with Kenshi IO Tools enabled. Run the same Blender command with `art/components.py` to rebuild the four part meshes and their inventory icons. Run `python3 scripts/build_icons.py --storage` to rebuild the labelled crates, module chest, collision shapes, shared atlas and editable `art/Power Armor Storage.blend`. Run `python3 scripts/build_icons.py` to export the shared module case and render its eleven inventory icons with Blender. Regeneration replaces the corresponding editable file and preview. Save manual edits separately.
 

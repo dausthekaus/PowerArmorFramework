@@ -120,6 +120,7 @@ internal static class ArmorWorkbench
                 "MartialArts" => (ArmorPlate, 2),
                 "Generator" => (Alloy, 2),
                 "Athletics" => (Copper, 2),
+                "Stealth" => (Servo, 2),
                 "Strength" => (Steel, 1),
                 "Dexterity" => (Electrical, 2),
                 "Toughness" => (ArmorPlate, 1),
