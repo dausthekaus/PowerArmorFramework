@@ -43,17 +43,18 @@ try:
         shutil.copy2(game/"resources.cfg", root)
         package = root/"mods/PowerArmorFramework"
         shutil.copytree(repo/"artifacts/package/PowerArmorFramework", package)
+        subprocess.run([dotnet, str(repo/"checks/loader/bin/Release/net11.0/Loader.dll"), str(package),
+                        str(root)], env=dict(env, KENSHI_PATH=str(root)), check=True)
         armor = root/"mods/Dorulak"
         armor.mkdir(parents=True)
         shutil.copy2(dorulak, armor)
-        shutil.copy2(repo/"integrations/Dorulak/powerarmor.json", armor)
         subprocess.run([dotnet, str(repo/"checks/loader/bin/Release/net11.0/Loader.dll"), str(package),
                         str(root), str(armor/"Dorulak.mod")], env=dict(env, KENSHI_PATH=str(root)), check=True)
     report = repo/"artifacts/checks.json"
     checked = json.loads(report.read_text())
     checked["dorulakSha256"] = hashlib.sha256(dorulak.read_bytes()).hexdigest()
     checked["isolatedLoaderChecked"] = True
-    checked["checks"] += 8
+    checked["checks"] += 9
     report.write_text(json.dumps(checked, indent=2)+"\n")
     print(f"PASS {checked['checks']} total checks; package ready for deployment.")
 except BaseException:

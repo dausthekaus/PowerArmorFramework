@@ -13,6 +13,7 @@ internal static class ArmorWorkbench
         FrameBin = "212-PowerArmorFramework.mod", PlateBin = "213-PowerArmorFramework.mod",
         ModuleChest = "214-PowerArmorFramework.mod";
     internal const string StorageMaterial = "215-PowerArmorFramework.mod";
+    internal const string WorkbenchTech = "221-PowerArmorFramework.mod", AiCore = "43392-changes_otto.mod";
     internal const string PlateTech = "2297-gamedata.base", Iron = "42159-gamedata.base",
         Electrical = "42164-gamedata.base", ArmorPlate = "2288-gamedata.base", Steel = "579-gamedata.base",
         Alloy = "42160-gamedata.base", Copper = "42158-gamedata.base";
@@ -74,7 +75,18 @@ internal static class ArmorWorkbench
         // Native armor recipes scale both inputs with coverage. Ten units fit a full Dorulak run.
         function.References["consumes"] = [new(Frame, 10, 100, 0), new(Plating, 10, 100, 0)];
         function.References["armour crafts"] = catalog.CraftPieces.Select(id => Link(id)).ToList();
-        var unlock = new FcsRecord { StringId = PlateTech, RecordType = tech.Type, Name = tech.Name, Flags = 1 };
+        // Leave the existing storage unlocks available to workshops in older saves.
+        var storageTech = new FcsRecord { StringId = PlateTech, RecordType = tech.Type, Name = tech.Name, Flags = 1 };
+        storageTech.References["enable buildings"] = [];
+        var unlock = new FcsRecord
+        {
+            StringId = WorkbenchTech, RecordType = FcsRecordType.Research, Name = text["bench"],
+            Ints = { ["level"] = 5, ["time"] = 8 },
+            Floats = { ["production mult"] = 1, ["repeat mult"] = 1 },
+            Strings = { ["category"] = tech.GetString("category", "Smithing"), ["description"] = text["benchResearch"] }
+        };
+        unlock.References["requirements"] = [Link(PlateTech)];
+        unlock.References["cost"] = [Link(Require(AiCore, FcsRecordType.Item).StringId, 1)];
         unlock.References["enable buildings"] = [Link(Building)];
 
         FcsRecord Component(string id, string key, string asset, int hours, float weight, string first, string second)
@@ -132,7 +144,7 @@ internal static class ArmorWorkbench
             records.Add(item);
         }
         unlock.References["enable item"] = records.Select(item => Link(item.StringId)).ToList();
-        records.AddRange([material, part, function, building, unlock]);
+        records.AddRange([material, part, function, building, unlock, storageTech]);
         // Remove only opted-in links. Other recipes, unlocks and source mods remain intact.
         if (catalog.ExclusivePieces.Count != 0)
             foreach (var station in db.OfType(FcsRecordType.BuildingFunctionality))
@@ -193,7 +205,7 @@ internal static class ArmorWorkbench
             box.References["functionality"] = [Link(Require("1518-gamedata.base", FcsRecordType.BuildingFunctionality).StringId)];
             box.References["limit inventory"] = allowed.Select(item => Link(item)).ToList();
             records.Add(box);
-            unlock.References["enable buildings"].Add(Link(id));
+            storageTech.References["enable buildings"].Add(Link(id));
         }
 
         Storage(ProcessorBin, "processorBin", 216, "ProcessorBin", Processor);

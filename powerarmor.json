@@ -1,7 +1,89 @@
 {
   "formatVersion": 1,
   "enableTestKit": false,
-  "armours": [],
+  "armours": [
+    {
+      "id": "dorulak",
+      "name": "Dorulak",
+      "torso": "10-Dorulak.mod",
+      "gridWidth": 6,
+      "gridHeight": 6,
+      "energyCapacity": 4,
+      "pieceEnergy": {
+        "16-Dorulak.mod": 2,
+        "19-Dorulak.mod": 1,
+        "21-Dorulak.mod": 1
+      },
+      "strengthPercent": 40,
+      "exclusiveCrafting": true,
+      "pieceWeightsKg": {
+        "10-Dorulak.mod": 34,
+        "16-Dorulak.mod": 20,
+        "19-Dorulak.mod": 8,
+        "21-Dorulak.mod": 10
+      },
+      "craftPieces": [
+        "10-Dorulak.mod",
+        "16-Dorulak.mod",
+        "19-Dorulak.mod",
+        "21-Dorulak.mod"
+      ]
+    },
+    {
+      "id": "dorulak_c1",
+      "name": "Dorulak C1",
+      "torso": "24-Dorulak.mod",
+      "gridWidth": 6,
+      "gridHeight": 5,
+      "energyCapacity": 4,
+      "pieceEnergy": {
+        "25-Dorulak.mod": 2,
+        "26-Dorulak.mod": 1,
+        "27-Dorulak.mod": 1
+      },
+      "strengthPercent": 20,
+      "exclusiveCrafting": true,
+      "pieceWeightsKg": {
+        "24-Dorulak.mod": 16,
+        "25-Dorulak.mod": 10,
+        "26-Dorulak.mod": 4,
+        "27-Dorulak.mod": 6
+      },
+      "craftPieces": [
+        "24-Dorulak.mod",
+        "25-Dorulak.mod",
+        "26-Dorulak.mod",
+        "27-Dorulak.mod"
+      ]
+    },
+    {
+      "id": "dorulak_infantry",
+      "name": "Dorulak Infantry",
+      "torso": "36-Dorulak.mod",
+      "gridWidth": 5,
+      "gridHeight": 5,
+      "energyCapacity": 3,
+      "pieceEnergy": {
+        "37-Dorulak.mod": 1,
+        "38-Dorulak.mod": 1,
+        "39-Dorulak.mod": 1
+      },
+      "strengthPercent": 30,
+      "exclusiveCrafting": true,
+      "pieceWeightsKg": {
+        "36-Dorulak.mod": 22,
+        "37-Dorulak.mod": 14,
+        "38-Dorulak.mod": 5,
+        "39-Dorulak.mod": 7
+      },
+      "craftPieces": [
+        "36-Dorulak.mod",
+        "37-Dorulak.mod",
+        "38-Dorulak.mod",
+        "39-Dorulak.mod"
+      ]
+    }
+  ],
   "modules": [
     {"id": "paf.strength", "record": "100-PowerArmorFramework.mod", "name": "PAF - Strength +8 +15%", "attribute": "Strength", "bonus": 8, "width": 2, "height": 2, "icon": "strength.png", "energyCost": 2, "bonusPercent": 15},
     {"id": "paf.dexterity", "record": "101-PowerArmorFramework.mod", "name": "PAF - Dexterity +6 +15%", "attribute": "Dexterity", "bonus": 6, "width": 2, "height": 2, "icon": "dexterity.png", "energyCost": 1, "bonusPercent": 15},
@@ -13,6 +95,7 @@
     {"id": "paf.martial_arts", "record": "107-PowerArmorFramework.mod", "attribute": "MartialArts", "width": 2, "height": 2, "icon": "martial_arts.png", "energyCost": 3, "bonus": 6, "bonusPercent": 20, "name": "PAF - Martial Arts +6 +20%"},
     {"id": "paf.visor", "record": "108-PowerArmorFramework.mod", "name": "PAF - Computerized Visor", "attribute": "Visor", "bonus": 20, "width": 2, "height": 1, "icon": "visor.png", "energyCost": 4},
     {"id": "paf.improved_servos", "record": "109-PowerArmorFramework.mod", "name": "PAF - Improved Servos", "attribute": "ImprovedServos", "bonus": 30, "width": 3, "height": 3, "icon": "improved_servos.png", "energyCost": 4},
-    {"id": "paf.lightweight_plates", "record": "110-PowerArmorFramework.mod", "name": "PAF - Lightweight Plates", "attribute": "WeightReduction", "bonus": 25, "width": 3, "height": 3, "icon": "lightweight_plates.png", "energyCost": 0}
+    {"id": "paf.lightweight_plates", "record": "110-PowerArmorFramework.mod", "name": "PAF - Lightweight Plates", "attribute": "WeightReduction", "bonus": 25, "width": 3, "height": 3, "icon": "lightweight_plates.png", "energyCost": 0},
+    {"id": "c1.silent_servos", "record": "32-Dorulak.mod", "name": "PAF - Silent Servos", "attribute": "Stealth", "width": 2, "height": 2, "energyCost": 2, "bonus": 8, "bonusPercent": 20, "icon": "c1_silent.png"}
   ]
 }

@@ -98,7 +98,7 @@ internal sealed class ArmorCatalog(ArmorText text)
     internal static ArmorCatalog Load(string folder, GameDatabase data, Action<string> log)
     {
         var result = new ArmorCatalog(new ArmorText(folder, log: log));
-        result.AddFile(Path.Combine(folder, "powerarmor.json"), data, framework: true);
+        result.AddFile(Path.Combine(folder, "powerarmor.json"), data, framework: true, log: log);
         var install = GameInstall.Locate();
         if (install is null) return result;
         var found = ModList.Discover(install).ToDictionary(m => m.Name, StringComparer.Ordinal);
@@ -116,12 +116,30 @@ internal sealed class ArmorCatalog(ArmorText text)
         return result;
     }
 
-    internal void AddFile(string path, GameDatabase data, bool framework = false)
+    internal void AddFile(string path, GameDatabase data, bool framework = false, Action<string>? log = null)
     {
         var pack = JsonSerializer.Deserialize<PackDefinition>(File.ReadAllText(path), Json)
             ?? throw new InvalidDataException("Empty powerarmor.json.");
         if (pack.FormatVersion != 1 || pack.Armours is null || pack.Modules is null)
             throw new InvalidDataException("Expected formatVersion 1, armours and modules arrays.");
+        if (framework)
+        {
+            // Install modules even when none of the supported armor mods are loaded.
+            EnableTestKit = pack.EnableTestKit;
+            Register(pack with { Armours = [] }, path, data);
+            foreach (var armor in pack.Armours)
+            {
+                if (armor?.Torso is { } torso && data.Find(torso) is null) continue;
+                try { Register(pack with { Armours = [armor!], Modules = [] }, path, data); }
+                catch (InvalidDataException e) when (log is not null)
+                { log($"Skipping incompatible armor {armor?.Id}: {e.Message}"); }
+            }
+        }
+        else Register(pack, path, data);
+    }
+
+    private void Register(PackDefinition pack, string path, GameDatabase data)
+    {
         var ids = Armours.Select(a => a.Id).Concat(Modules.Select(m => m.Id)).ToHashSet(StringComparer.Ordinal);
         var torsos = new Dictionary<string, TorsoDefinition>(StringComparer.Ordinal);
         var craft = new List<string>();
@@ -199,7 +217,6 @@ internal sealed class ArmorCatalog(ArmorText text)
             if (!File.Exists(icon)) throw new InvalidDataException($"Missing module icon: {icon}.");
             added.Add(module with { Name = Text.Name(module), IconPath = Path.GetFullPath(icon) });
         }
-        if (framework) EnableTestKit = pack.EnableTestKit;
         CraftPieces.AddRange(craft);
         ExclusivePieces.UnionWith(exclusive);
         foreach (var entry in weights) PieceWeightsKg.Add(entry.Key, entry.Value);

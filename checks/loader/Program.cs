@@ -13,11 +13,12 @@ using Meitou.Simulation.Population;
 // otherwise .NET's trusted-platform assembly list makes the loader treat it as a host assembly.
 string package = Path.GetFullPath(args[0]);
 var order = LoadOrder.BaseGame(GameInstall.Open(args[1]));
-order.Entries.Add(new LoadOrderEntry("Dorulak.mod", Path.GetFullPath(args[2])));
+if (args.Length > 2) order.Entries.Add(new LoadOrderEntry("Dorulak.mod", Path.GetFullPath(args[2])));
 var db = GameDatabase.Load(order);
 string[] pieces = ["10-Dorulak.mod", "16-Dorulak.mod", "19-Dorulak.mod", "21-Dorulak.mod"];
 void CheckBase(string mode)
 {
+    if (args.Length == 2) return;
     if (pieces.Sum(id => db.Find(id)!.GetInt("combat def bonus")) != 12
         || db.Find(pieces[0])!.GetFloat("fist injury mult") != .15f
         || pieces.Any(id => new[] { "combat attk bonus", "unarmed bonus", "perception bonus" }
@@ -55,11 +56,26 @@ foreach (var module in json.RootElement.GetProperty("modules").EnumerateArray())
         throw new Exception($"Wrong installed inventory icon for {id}: {choice}");
 }
 Console.WriteLine("OK packaged DLL loads in the engine's isolated context and resolves the shared model and module icons");
-var unlocked = ResearchGate.Unlocked(db, ["2297-gamedata.base"]);
+if (ResearchGate.Unlocked(db, ["2297-gamedata.base"]).Contains("200-PowerArmorFramework.mod")
+    || !ResearchData.From(db.Find("221-PowerArmorFramework.mod")!).Cost.SequenceEqual([("43392-changes_otto.mod", 1)]))
+    throw new Exception("Separate workbench research must require one AI Core");
+var unlocked = ResearchGate.Unlocked(db, ["2297-gamedata.base", "221-PowerArmorFramework.mod"]);
 var bench = MachineData.From(db, db.Find("200-PowerArmorFramework.mod")!);
-if (bench?.Craft?.Options.Count != 19 || !unlocked.Contains("200-PowerArmorFramework.mod"))
+if (args.Length == 2)
+{
+    if (bench?.Craft?.Options.Count != 16 || bench.Craft.Options.Any(o => o.Kind == CraftKind.Armour)
+        || !bench.Craft.Options.Any(o => o.Item == "32-Dorulak.mod"))
+        throw new Exception("Expected all twelve modules and four components without armor mods.");
+    var standalone = PopulationData.Create(db, []);
+    host.Start(new ModHostOptions([info], db, standalone, () => null));
+    if (host.Mods.Count != 1 || host.Notices.Count != 0 || host.UiExtensions.Count != 1)
+        throw new Exception("Failed framework-only startup");
+    Console.WriteLine("PASS framework without any armor mods");
+    return;
+}
+if (bench?.Craft?.Options.Count != 20 || !unlocked.Contains("200-PowerArmorFramework.mod"))
     throw new Exception("Missing workbench recipes or research unlock in packaged DLL.");
-Console.WriteLine("OK packaged workbench unlock and nineteen crafting recipes");
+Console.WriteLine("OK packaged workbench unlock and twenty crafting recipes");
 string[][] filters = [
     ["206-PowerArmorFramework.mod"], ["202-PowerArmorFramework.mod"],
     ["207-PowerArmorFramework.mod"], ["203-PowerArmorFramework.mod"],

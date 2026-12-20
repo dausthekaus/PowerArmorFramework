@@ -1,15 +1,15 @@
-# Power Armor Framework 0.12.1
+# Power Armor Framework 0.15.0
 
-A power armor upgrade system for **Meitou 0.31.1 or later**. The manifest sets a minimum version only. Future client updates may still require compatibility fixes. Each character has one persistent module grid. The equipped power armor torso sets the grid size and base power. The separate Dorulak download includes both the original heavy suit and the lighter C1. Both suits also work without the framework.
+A power armor upgrade system for **Meitou 0.31.1 or later**. The manifest sets a minimum version only. Future client updates may still require compatibility fixes. Each character has one persistent module grid. The equipped power armor torso sets the grid size and base power. The separate Dorulak download includes the original heavy suit, the lighter C1 and Series T Infantry. All three suits also work without the framework.
 
 ## Install the public beta
 
 Download the ZIP files from [GitHub Releases](https://github.com/dausthekaus/PowerArmorFramework/releases). The automatic source archives are for developers.
 
-- **PowerArmorFramework** includes the compiled mod, workbench, five storage containers, components and eleven modules. It needs a compatible torso to open the module grid.
-- **Dorulak-C1** includes both suits, the Silent Servos module and the integration file. Install it in place of the older Dorulak folder. If you use the framework, update both ZIPs together. Older framework versions cannot read the new Stealth module.
+- **PowerArmorFramework** includes the compiled mod, workbench, five storage containers, components and twelve modules including Silent Servos. It needs a compatible torso to open the module grid.
+- **Dorulak-C1** includes all three standalone suits. PAF detects their torso records automatically. Silent Servos retains its original item ID for existing saves.
 
-Close Meitou and back up existing saves and customized mod folders. Extract each ZIP into the Kenshi `mods` directory. Check that the files are at `mods/PowerArmorFramework/PowerArmorFramework.mod` and `mods/Dorulak/Dorulak.mod`, with `powerarmor.json` beside each mod file. Enable the mods you want in the launcher. For a first test with both, follow the steps below.
+Close Meitou and back up existing saves and customized mod folders. Extract each ZIP into the Kenshi `mods` directory. Check that the files are at `mods/PowerArmorFramework/PowerArmorFramework.mod` and `mods/Dorulak/Dorulak.mod`, with `powerarmor.json` only in PowerArmorFramework. Enable the mods you want in the launcher. For a first test with both, follow the steps below.
 
 ![Power Armor Workbench](art/Station.png)
 
@@ -24,19 +24,19 @@ Close Meitou and back up existing saves and customized mod folders. Extract each
 
 The workbench lists the effect, power and grid size in the recipe and queue details. Hover over a module stat for its description. The inventory item also shows the description. Percentage bonuses use the trained attribute.
 
-The original Dorulak Cuirass opens a 6×6 grid. The C1 Cuirass opens a 6×5 grid. Helmets, boots, pants and items in a bag never unlock it. Unequipping the torso hides MODULES and suspends bonuses. Your character keeps their installed modules and positions when changing or trading armor. The grid closes with the inventory or when the inventory owner changes.
+The original Dorulak Cuirass opens a 6×6 grid. C1 opens a 6×5 grid and Infantry opens a 5×5 grid. Helmets, boots, pants and items in a bag never unlock it. Unequipping the torso hides MODULES and suspends bonuses. Your character keeps their installed modules and positions when changing or trading armor. The grid closes with the inventory or when the inventory owner changes.
 
-### Dorulak C1
+### Dorulak suits
 
-Choose **Wanderer Dorulak C1** for a new game with all four pieces equipped. For an existing character, research **Dorulak Power Armour** and craft the C1 pieces. The two suits use the same research. The C1 mantle comes with the greaves. The footwear adapts to the character model.
+Choose **Wanderer Dorulak C1** for a new game with all four pieces equipped. For an existing character, research **Dorulak Power Armour** and craft the C1 pieces. All three suits use the same research. The C1 mantle is a separate belt. Choose **Wanderer Dorulak Infantry** to try Series T. Its torso supplies 3 power and each matching piece supplies 1. The footwear adapts to the character model.
 
-| Full set with the framework | Original | C1 |
-| --- | --- | --- |
-| Module grid | 6×6 | 6×5 |
-| Weight | 72 kg | 36 kg |
-| Melee defense | +12 | +6 |
-| Cuirass Strength assist | +40% | +20% |
-| Power with matching pieces | 8 | 8 |
+| Full set with the framework | Original | C1 | Infantry |
+| --- | --- | --- | --- |
+| Module grid | 6×6 | 6×5 | 5×5 |
+| Weight | 72 kg | 36 kg | 48 kg |
+| Melee defense | +12 | +6 | +8 |
+| Cuirass Strength assist | +40% | +20% | +30% |
+| Power with matching pieces | 8 | 8 | 6 |
 
 C1 trades protection for mobility and quieter movement. The torso and legs are medium armor, while the helmet and footwear are light. The new flexible lining covers the neck, waist, arms, hips and knees during movement. Unusual body proportions may still clip.
 
@@ -68,10 +68,10 @@ Each Dorulak cuirass supplies **4 power**. Matching Greaves add **2**, Boots add
 | + | Generator | +6 capacity | Supplies 6 | 2×2 |
 | V | Computerized Visor | +20 Perception and +20 Crossbows | Uses 4 | 2×1 |
 | S+ | Improved Servos | +30 Strength | Uses 4 | 3×3 |
-| STL | Silent Servos (Dorulak C1 pack) | +8 and 20% of trained Stealth | Uses 2 | 2×2 |
+| STL | Silent Servos | +8 and 20% of trained Stealth | Uses 2 | 2×2 |
 | LP | Lightweight Plates | −25% equipped suit weight | Passive, 0 | 3×3 |
 
-The three specialized modules fit together on either full suit at **8 / 8**. Place both 3×3 modules side by side and the visor below them. Lightweight Plates reduce the original set from 72 to 54 kg and C1 from 36 to 27 kg. A second copy brings those weights to 40.5 kg and 20.25 kg respectively. The plates keep working during a power shortage. Unequipped items and unrelated gear keep their normal weight.
+The three specialized modules fit together on the original and C1 suits at **8 / 8**. Place both 3×3 modules side by side and the visor below them. Lightweight Plates reduce the original set from 72 to 54 kg and C1 from 36 to 27 kg. A second copy brings those weights to 40.5 kg and 20.25 kg respectively. The plates keep working during a power shortage. Unequipped items and unrelated gear keep their normal weight.
 
 With 50 trained Strength, the original cuirass grants 20. Each Strength module adds another 15.5, so one module gives 85.5 total and two give 101 before other game modifiers. The percentages use the same trained value and never compound. The grid shows the current contribution of each active module. **ACTIVE BONUSES** lists the combined contribution of the cuirass and powered modules by attribute, plus generator output and the effective percentage of suit weight removed. It updates when you toggle a module or lose power.
 
@@ -87,7 +87,7 @@ The component recipes changed in 0.6.0. Finish or cancel earlier jobs and empty 
 
 ## Power Armor Workbench
 
-Research **Plate Armour Crafting** under **Smithing**. In **Build → CRAFTING**, select **Power Armor Workbench** and place it indoors. Construction takes 6 Iron Plates and 2 Electrical Components. The bench draws 10 power and uses one worker's Armour Smithing skill. The station has a custom model and collision. The diagnostic terminal and armor hooks are decorative. Each component has its own model and icon, occupies 2×2 cells and stacks up to 10.
+Under **Smithing**, complete **Plate Armour Crafting**, then research **Power Armor Workbench** at tech level 5 for **1 AI Core**. Existing saves with only Plate Armour Crafting also need this new research. Armor designs unlock separately. In **Build → CRAFTING**, select **Power Armor Workbench** and place it indoors. Construction takes 6 Iron Plates and 2 Electrical Components. The bench draws 10 power and uses one worker's Armour Smithing skill. The station has a custom model and collision. The diagnostic terminal and armor hooks are decorative. Each component has its own model and icon, occupies 2×2 cells and stacks up to 10.
 
 ### Storage and automatic hauling
 
@@ -139,10 +139,10 @@ Each module uses a Microprocessor and one other ingredient. Equip a registered t
 | Martial Arts | 1 Microprocessor + 2 Armour Plating | 2 |
 | Computerized Visor | 1 Microprocessor + 4 Electrical Components | 2 |
 | Improved Servos | 1 Microprocessor + 3 Servomotors | 2 |
-| Silent Servos (Dorulak C1 pack) | 1 Microprocessor + 2 Servomotors | 2 |
+| Silent Servos | 1 Microprocessor + 2 Servomotors | 2 |
 | Lightweight Plates | 1 Microprocessor + 2 Reinforced Plates | 2 |
 
-Including processors, one of each of the eleven built-in modules takes 38 base work hours and uses 20 Electrical Components, 13 Copper Alloy Plates, 8 Steel Bars, 5 Armour Plating and 5 Copper.
+Each Silent Servos module adds a processor and two servomotors to your production plan. You can craft all twelve module types even without an armor mod.
 
 ## Optional test kit
 
@@ -150,7 +150,7 @@ The free kit is off by default. For local testing, set `"enableTestKit": true` i
 
 ## Add a power armor set
 
-Place a file named `powerarmor.json` beside your mod's `.mod` file. Replace the example torso ID with the body ARMOUR record in your mod, enable it and restart Meitou.
+To support an existing standalone mod, add its torso definition to the `armours` array in **PowerArmorFramework/powerarmor.json**. Use the body ARMOUR record ID. PAF skips entries for absent suits. Leave the standalone mod untouched. An independent third-party integration can also ship the following optional file as `powerarmor.json` next to its own mod file.
 
 ```json
 {
@@ -172,7 +172,7 @@ Place a file named `powerarmor.json` beside your mod's `.mod` file. Replace the 
 }
 ```
 
-Register each torso separately with a unique ID and an ARMOUR record in the body slot (5). The optional integer `energyCapacity` ranges from 0 to 1000 and defaults to 5. The optional `pieceEnergy` map assigns 1 to 1000 power to each matching accessory record when equipped. Each record counts once. Lightweight Plates affect the torso and equipped items registered for this set through crafting, accessory power or legacy pieces. Set `strengthPercent` from 0 to 100 to add a percentage of trained Strength while equipped. It defaults to 0. Each dimension accepts 1 to 8 cells and defaults to 4. The included 2×2 modules need at least two cells on each side. Legacy `pieces` lists with one body record still work. Only successfully loaded mods participate. Use `integrations/Dorulak/powerarmor.json` for the older 2.4 package. The C1 download already includes the registry and module icon from `integrations/Dorulak-C1/` for both suits. The integration file goes beside Dorulak.mod. Its changes apply in memory only while the framework is enabled.
+Register each torso separately with a unique ID and an ARMOUR record in the body slot (5). The optional integer `energyCapacity` ranges from 0 to 1000 and defaults to 5. The optional `pieceEnergy` map assigns 1 to 1000 power to each matching accessory record when equipped. Each record counts once. Lightweight Plates affect the torso and equipped items registered for this set through crafting, accessory power or legacy pieces. Set `strengthPercent` from 0 to 100 to add a percentage of trained Strength while equipped. It defaults to 0. Each dimension accepts 1 to 8 cells and defaults to 4. The included 2×2 modules need at least two cells on each side. Legacy `pieces` lists with one body record still work. Only successfully loaded mods participate. PAF includes the Dorulak registry. Keep the standalone Dorulak folder free of older integration files to avoid duplicate registrations.
 
 `craftPieces` is optional. List each ARMOUR record you want to make at the Power Armor Workbench, including the torso if applicable. Your mod still controls research unlocks. Omit the list to register a torso for modules only.
 
@@ -197,8 +197,8 @@ python3 scripts/package.py
 python3 scripts/deploy.py
 ```
 
-The baseline checks use Dorulak 2.4 from the 0.12.0 beta. Keep the C1 registry and icon together when deploying the newer pack. To use a different location, set `DORULAK_MOD` to the full path of `Dorulak.mod`. In the original development workspace the package script can also build the standalone mod from the sibling Dorulak project. With that project or an explicit `DORULAK_MOD` pointing to the tested 2.4 build, use `python3 scripts/deploy.py --update-dorulak` to upgrade a stock Dorulak 2.2 or 2.3 installation and back up its binary. A regular deployment updates the framework and its integration only.
+Integration tests use the original Dorulak 2.4 as a fixture. Set `DORULAK_MOD` to its absolute .mod path if needed. The loader also tests PAF without any armor installed. Deployment only updates PAF.
 
-The game assets in `workbench/` are ready to use. The Blender scripts generate `art/Power Armor Workbench.blend`, `art/Power Armor Components.blend` and `art/Power Armor Module.blend` with editable meshes and a packed texture. To regenerate the design, use `python3 art/atlas.py` with NumPy, Pillow and Source Code Pro on Fedora, then `blender -b -noaudio --python-exit-code 1 --python art/station.py` with Kenshi IO Tools enabled. Run the same Blender command with `art/components.py` to rebuild the four part meshes and their inventory icons. Run `python3 scripts/build_icons.py --storage` to rebuild the labelled crates, module chest, collision shapes, shared atlas and editable `art/Power Armor Storage.blend`. Run `python3 scripts/build_icons.py` to export the shared module case and render its eleven inventory icons with Blender. Regeneration replaces the corresponding editable file and preview. Save manual edits separately.
+The game assets in `workbench/` are ready to use. The Blender scripts generate `art/Power Armor Workbench.blend`, `art/Power Armor Components.blend` and `art/Power Armor Module.blend` with editable meshes and a packed texture. To regenerate the design, use `python3 art/atlas.py` with NumPy, Pillow and Source Code Pro on Fedora, then `blender -b -noaudio --python-exit-code 1 --python art/station.py` with Kenshi IO Tools enabled. Run the same Blender command with `art/components.py` to rebuild the four part meshes and their inventory icons. Run `python3 scripts/build_icons.py --storage` to rebuild the labelled crates, module chest, collision shapes, shared atlas and editable `art/Power Armor Storage.blend`. Run `python3 scripts/build_icons.py` to export the shared module case and render the first eleven inventory icons. Run the Blender command with `art/silent.py` for the twelfth. Regeneration replaces the corresponding editable file and preview. Save manual edits separately.
 
 Build overrides include `DOTNET`, `MEITOU_DIRECTORY` and `KENSHI_ROOT`. Pass `--mods-dir` to deploy to a different installation. The installer checks package hashes, backs up the previous version and load order outside the mods directory, and preserves customized registries. The checks exercise native inventory controls, paused commands and save/load with the installed Meitou assemblies. Visual verification still requires an in-game session.

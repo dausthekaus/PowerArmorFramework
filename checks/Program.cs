@@ -32,7 +32,7 @@ order.Entries.Add(new LoadOrderEntry("Dorulak.mod", Path.GetFullPath(dorulak)));
 var db = GameDatabase.Load(order);
 var catalog = new ArmorCatalog(new ArmorText(repo));
 catalog.AddFile(Path.Combine(repo, "powerarmor.json"), db, framework: true);
-catalog.AddFile(Path.Combine(repo, "integrations/Dorulak/powerarmor.json"), db);
+
 var constants = GameConstants.FromDatabase(db);
 var previousSmithy = db.Find("2296-gamedata.base")!.GetReferences("armour crafts").ToArray();
 var pieces = catalog.CraftPieces;
@@ -69,13 +69,13 @@ foreach (var (id, original) in standalone)
 Check(modules.Records.Where(r => r.RecordType == FcsRecordType.Armour).All(r =>
     r.Ints.Count == 0 && r.Floats.Keys.SequenceEqual(new[] { "weight kg" })),
     "armor edits are limited to explicitly configured weights");
-// The optional C1 pack ships separately. Check its layout even with the 2.4 baseline installed.
-var c1Dir = Path.Combine(repo, "integrations", "Dorulak-C1");
-var c1Pack = JsonSerializer.Deserialize<PackDefinition>(File.ReadAllText(Path.Combine(c1Dir, "powerarmor.json")), ArmorCatalog.Json)!;
+// Optional armor entries share the framework registry.
+var c1Dir = repo;
+var c1Pack = JsonSerializer.Deserialize<PackDefinition>(File.ReadAllText(Path.Combine(repo, "powerarmor.json")), ArmorCatalog.Json)!;
 Check(c1Pack.Armours.Single(a => a.Torso == "10-Dorulak.mod") is { GridWidth: 6, GridHeight: 6 }
     && c1Pack.Armours.Single(a => a.Torso == "24-Dorulak.mod") is { GridWidth: 6, GridHeight: 5, EnergyCapacity: 4 },
     "the C1 registry preserves the original grid and removes one row only for C1");
-var silent = c1Pack.Modules.Single();
+var silent = c1Pack.Modules.Single(m => m.Attribute == "Stealth");
 Check(silent.Stat == StatsEnumerated.Stealth && silent is { Bonus: 8, BonusPercent: 20, Width: 2, Height: 2, EnergyCost: 2 }
     && File.Exists(Path.Combine(c1Dir, "icons", silent.Icon)) && silent.Tooltip(catalog.Text).Contains("Stealth")
     && silent.Description(catalog.Text).Contains(catalog.Text["c1.silent_servos.description"]),
@@ -166,13 +166,13 @@ system.Reconcile(world);
 Check(system.Views[hero].Torso.Record == cuirass && system.Views[hero].Capacity == 4, "the torso alone opens the module grid with 4 power");
 foreach (string piece in pieces.Skip(1)) Equip(piece);
 Command(ModuleAction.TestKit);
-Check(inventory.Items.Count == 15 && system.Views[hero].KitGranted, "one-time test kit supplies eleven real inventory items");
+Check(inventory.Items.Count == 16 && system.Views[hero].KitGranted, "one-time test kit supplies twelve real inventory items");
 Command(ModuleAction.TestKit);
-Check(inventory.Items.Count == 15, "test kit cannot be duplicated");
+Check(inventory.Items.Count == 16, "test kit cannot be duplicated");
 Command(ModuleAction.Install, strength.Record, 0, 0);
 Command(ModuleAction.Install, dexterity.Record, 2, 0);
 Command(ModuleAction.Install, toughness.Record, 0, 2);
-Check(system.Views[hero].Installed.Length == 3 && inventory.Items.Count == 12, "installing consumes exactly the moved items");
+Check(system.Views[hero].Installed.Length == 3 && inventory.Items.Count == 13, "installing consumes exactly the moved items");
 Check(cold.Stats!.Strength == 39 && cold.Stats[StatsEnumerated.Dexterity] == 29 && cold.Stats.Toughness == 29,
     "trained 20 gives 39 STR with the torso and 29 DEX and TGH with basic modules");
 Check(world.Characters.Cold(other.Slot)!.Stats!.Strength == 20, "bonuses affect only the character owning the grid");
@@ -636,8 +636,7 @@ if (args.Contains("--package"))
     File.WriteAllText(Path.Combine(repo, "artifacts/checks.json"), JsonSerializer.Serialize(new
     {
         checks = assertions, meitou = typeof(World).Assembly.GetName().Version!.ToString(),
-        dllSha256 = files["PowerArmorFramework.dll"], files,
-        integrationSha256 = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(Path.Combine(repo, "integrations/Dorulak/powerarmor.json")))).ToLowerInvariant()
+        dllSha256 = files["PowerArmorFramework.dll"], files
     }, ArmorCatalog.Json));
     Console.WriteLine("Packaged " + package);
 }
@@ -1006,10 +1005,17 @@ void CheckWorkbench()
     w.Research.Set(db, [ResearchGate.DefaultStartId]);
     Check(!w.Research.IsUnlocked(ArmorWorkbench.Building), "new games require Plate Armour Crafting for the bench");
     w.Research.Set(db, [ArmorWorkbench.PlateTech]);
+    var research = ResearchData.From(db.Find(ArmorWorkbench.WorkbenchTech)!);
+    Check(!w.Research.IsUnlocked(ArmorWorkbench.Building) && w.Research.IsUnlocked(ArmorWorkbench.ModuleChest)
+        && research.Requirements.SequenceEqual([ArmorWorkbench.PlateTech])
+        && research.Cost.SequenceEqual([(ArmorWorkbench.AiCore, 1)])
+        && db.Find(ArmorWorkbench.AiCore)!.BaseName == "AI Core" && research.Level == 5 && research.Time == 8,
+        "Plate Armour Crafting keeps storage but requires separate workbench research costing one AI Core");
+    w.Research.Set(db, [ArmorWorkbench.PlateTech, ArmorWorkbench.WorkbenchTech]);
     var entry = menu.Groups("CRAFTING", w.Research.Unlocked).Single(g => g.Default.Id == ArmorWorkbench.Building).Default;
     Check(entry.Name == "Power Armor Workbench" && entry.IsInteriorFurniture && !entry.IsExteriorFurniture
         && entry.Materials.SequenceEqual(new[] { new MaterialCost(ArmorWorkbench.Iron, 6), new MaterialCost(ArmorWorkbench.Electrical, 2) }),
-        "existing Plate Armour Crafting research exposes the indoor bench with its two construction costs");
+        "Power Armor Workbench research exposes the indoor bench with its two construction costs");
     Check(w.Research.IsUnlocked("2257-gamedata.base") && w.Research.IsUnlocked("2261-gamedata.base"),
         "vanilla smithy and plate station research unlocks are preserved");
     var part = db.Find(db.Find(ArmorWorkbench.Building)!.GetReferences("parts").Single().TargetStringId)!;
@@ -1073,8 +1079,8 @@ void CheckWorkbench()
     var machine = production.Ensure(w, site)!;
     var bench = machine.Data.Craft!;
     Check(machine.Data.PowerOutput == -10 && machine.Data.Stat == 8 && machine.Inputs.Length == 2
-        && bench.Options.Count == 19 && bench.Options.Count(o => o.Kind == CraftKind.Armour) == 4,
-        "native machine offers four armor pieces, eleven modules and four components");
+        && bench.Options.Count == 20 && bench.Options.Count(o => o.Kind == CraftKind.Armour) == 4,
+        "native machine offers four armor pieces, twelve modules and four components");
     Check(bench.Options.All(o => production.CanCraft(w, bench, o) == (o.Kind == CraftKind.Item)),
         "component and module recipes are available before Dorulak Power Armour");
     void Queue(string key) => production.Inputs(w, [new QueueCraft(site.Id, key) { Tick = w.Tick }]);
