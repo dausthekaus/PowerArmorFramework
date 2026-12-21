@@ -19,6 +19,8 @@ internal sealed class ArmorSystem(ArmorCatalog catalog, ItemFactory factory, Act
 {
     internal const string SaveKey = "power-armor-framework.grid.v1";
     internal const string ModifierKey = "power-armor-framework.modules";
+    private static readonly TorsoDefinition NoTorso = new("", "", "", 0, 0, 0, 0,
+        new Dictionary<string, int>(), new HashSet<string>());
     private readonly Dictionary<CharacterId, ModuleGrid> _grids = [];
     private readonly HashSet<ItemInstance> _lightened = [];
     private readonly HashSet<CharacterId> _broken = [];
@@ -59,7 +61,8 @@ internal sealed class ArmorSystem(ArmorCatalog catalog, ItemFactory factory, Act
         if (world.Player.InCreation || !world.Characters.TryResolveNext(command.Character, out int slot)
             || world.Characters.Cold(slot) is not { IsPlayer: true, Inventory: { } inventory } cold
             || cold.Medical?.Dead == true || Grid(world, command.Character) is not { } grid) return;
-        if (EquippedTorso(inventory) is not { } torso || command.Torso != torso.Record
+        var torso = EquippedTorso(inventory) ?? NoTorso;
+        if ((torso == NoTorso && command.Action != ModuleAction.Remove) || command.Torso != torso.Record
             || command.Revision != grid.Revision)
         {
             grid.Message = "stale";
@@ -70,19 +73,25 @@ internal sealed class ArmorSystem(ArmorCatalog catalog, ItemFactory factory, Act
             ModuleAction.TestKit when catalog.EnableTestKit => GrantKit(inventory, grid),
             ModuleAction.Install or ModuleAction.InstallHeld => Install(world, inventory, grid, command, torso),
             ModuleAction.Toggle => Toggle(grid, command, torso),
-            ModuleAction.Remove => Remove(inventory, grid, command),
+            ModuleAction.Remove => ReturnModule(inventory, grid, Find(grid, command)),
             ModuleAction.Move => Move(grid, command, torso),
             _ => false
         };
         if (!changed) return;
+        Save(world, command.Character, grid);
+    }
+
+    private static void Save(World world, CharacterId id, ModuleGrid grid)
+    {
         grid.Revision++;
-        world.SaveFields.SetString(command.Character, CharacterSaveRecord.Stats, SaveKey, grid.Save());
+        world.SaveFields.SetString(id, CharacterSaveRecord.Stats, SaveKey, grid.Save());
     }
 
     private bool GrantKit(Inventory inventory, ModuleGrid grid)
     {
         if (grid.KitGranted) { grid.Message = "already"; return false; }
-        var items = catalog.Modules.Select(m => factory.Create(m.Record)).ToArray();
+        // Pack larger footprints first so the default kit fits an empty 8×10 inventory.
+        var items = catalog.Modules.OrderByDescending(m => m.Width * m.Height).Select(m => factory.Create(m.Record)).ToArray();
         var preview = inventory.Copy();
         if (items.Any(i => i is null) || items.Any(i => !preview.Add(i!.Copy())))
         { grid.Message = "space"; return false; }
@@ -162,9 +171,8 @@ internal sealed class ArmorSystem(ArmorCatalog catalog, ItemFactory factory, Act
         return true;
     }
 
-    private bool Remove(Inventory inventory, ModuleGrid grid, ArmorCommand command)
+    private bool ReturnModule(Inventory inventory, ModuleGrid grid, StoredModule? stored)
     {
-        var stored = Find(grid, command);
         if (stored is null || ModuleGrid.Restore(stored, factory) is not { } item)
         { grid.Message = "unavailable"; return false; }
         if (!inventory.Copy().Add(item.Copy()))
@@ -175,10 +183,29 @@ internal sealed class ArmorSystem(ArmorCatalog catalog, ItemFactory factory, Act
         return true;
     }
 
+    // Returning a copy and clearing its slot are a single serial operation, as for manual removal.
+    private void Detach(World world, CharacterId id, Inventory inventory, ModuleGrid grid)
+    {
+        if (world.Player.InCreation || !grid.Modules.Any(m => !m.RecoveryOnly)) return;
+        for (int i = grid.Modules.Count - 1; i >= 0; i--)
+        {
+            var stored = grid.Modules[i];
+            if (stored.RecoveryOnly) continue;
+            if (!ReturnModule(inventory, grid, stored))
+                grid.Modules[i] = stored with { RecoveryOnly = true };
+        }
+        grid.Message = grid.Modules.Count == 0 ? "returned" : "pending";
+        Save(world, id, grid);
+    }
+
+    private AvailableView Recovery(StoredModule m) =>
+        new(m.Item.BaseId, catalog.Module(m.Item.BaseId)?.Name ?? catalog.Text["unavailable"],
+            "", 1, m.Item.X, m.Item.Y, m.Width, m.Height);
+
     private static bool Move(ModuleGrid grid, ArmorCommand command, TorsoDefinition torso)
     {
         var stored = Find(grid, command);
-        if (stored is null || !torso.Contains(command.X, command.Y, stored.Width, stored.Height)
+        if (stored is null || stored.RecoveryOnly || !torso.Contains(command.X, command.Y, stored.Width, stored.Height)
             || !grid.Fits(command.X, command.Y, stored.Width, stored.Height, stored))
         { grid.Message = "fit"; return false; }
         var item = stored.Item;
@@ -226,8 +253,16 @@ internal sealed class ArmorSystem(ArmorCatalog catalog, ItemFactory factory, Act
             present.Add(id);
             var stats = cold.Stats;
             if (!cold.IsPlayer || cold.Medical?.Dead == true || cold.Inventory is not { } inventory
-                || Grid(world, id) is not { } grid || EquippedTorso(inventory) is not { } torso)
+                || Grid(world, id) is not { } grid)
             { stats?.Modifiers.RemoveAll(ModifierKey); continue; }
+            if (EquippedTorso(inventory) is not { } torso)
+            {
+                stats?.Modifiers.RemoveAll(ModifierKey);
+                Detach(world, id, inventory, grid);
+                views[id] = new ArmorView(id, cold.Name, NoTorso, grid.Revision, grid.KitGranted,
+                    [], grid.Modules.Select(Recovery).ToArray(), [], catalog.Text[grid.Message], 0, 0, 0);
+                continue;
+            }
             // Keep saved coordinates intact across torso changes. Only complete footprints count.
             var fitted = grid.Modules.Where(torso.Contains).ToArray();
             var power = ResolvePower(fitted, torso, inventory);
@@ -281,16 +316,17 @@ internal sealed class ArmorSystem(ArmorCatalog catalog, ItemFactory factory, Act
                 return new CellView(m.Item.BaseId, module?.Name ?? catalog.Text["unavailable"], module?.IconPath ?? "", m.Item.X, m.Item.Y,
                     m.Width, m.Height, label, online, m.SwitchedOff);
             }).ToArray();
-            var overflow = grid.Modules.Where(m => !torso.Contains(m)).Select(m =>
-                new AvailableView(m.Item.BaseId, catalog.Module(m.Item.BaseId)?.Name ?? catalog.Text["unavailable"],
-                    "", 1, m.Item.X, m.Item.Y, m.Width, m.Height));
+            var overflow = grid.Modules.Where(m => !torso.Contains(m)).Select(Recovery);
             var available = overflow.Concat(AvailableItems(inventory).Where(i => catalog.Module(i.Record) is not null).GroupBy(i => i.Record)
+                .OrderBy(g => catalog.Modules.IndexOf(catalog.Module(g.Key)!))
                 .Select(g => new AvailableView(g.Key, catalog.Module(g.Key)!.Name, catalog.Module(g.Key)!.IconPath, g.Sum(i => i.Quantity)))).ToArray();
             // Report the same totals we actually applied, including the torso and duplicate modules.
             var bonuses = totals.OrderBy(p => p.Key)
                 .Select(p => new BonusView(catalog.Text[p.Key.ToString()], $"+{p.Value:0.#}")).ToList();
             if (weightFactor < 1)
                 bonuses.Add(new(catalog.Text["weightEffect"], $"-{(1 - weightFactor) * 100:0.##}%"));
+            if (totals.TryGetValue(StatsEnumerated.Lockpicking, out float picks))
+                bonuses.Add(new(catalog.Text["pickSpeed"], $"+{picks * LockpickSpeed.PercentPerPoint:0.##}%"));
             if (bandageRate > 0)
                 bonuses.Add(new(catalog.Text["Bandage"], catalog.Text.Format("bandageRate", bandageRate)));
             if (generated > 0)

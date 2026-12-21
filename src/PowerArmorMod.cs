@@ -41,6 +41,7 @@ public sealed class PowerArmorMod : IMod, IModDataPhase
     public void Initialize(ModContext context)
     {
         var catalog = _catalog ?? throw new InvalidOperationException("PAF data phase did not finish.");
+        if (catalog.Modules.Any(m => m.Attribute == "Lockpicking")) LockpickSpeed.Install(context.Harmony, context.LogError);
         ArmorWeights.Install(context.Harmony, catalog);
         CraftIcons.Install(context.Harmony, context.Data, catalog);
         var presenter = new ArmorPresenter(context.Enqueue, () => context.Tick);

@@ -18,6 +18,8 @@ string package = Path.GetFullPath(args[0]);
 var order = LoadOrder.BaseGame(GameInstall.Open(args[1]));
 var info = new ModInfo("PowerArmorFramework", Path.Combine(package, "PowerArmorFramework.mod"), ModSource.Local);
 order.Entries.Add(new LoadOrderEntry(info.Name + ".mod", info.Path));
+using var json = JsonDocument.Parse(File.ReadAllText(Path.Combine(package, "powerarmor.json")));
+int baseRecipes = 4 + json.RootElement.GetProperty("modules").GetArrayLength();
 if (args.Length == 4)
 {
     var enabled = new List<ModInfo> { info };
@@ -30,7 +32,7 @@ if (args.Length == 4)
     var testHost = ModHost.Prepare(enabled);
     var merged = GameDatabase.Load(order, d => testHost.EditData(d, enabled.Select(i => i.Name).ToHashSet()));
     var recipes = MachineData.From(merged, merged.Find("200-PowerArmorFramework.mod")!)!.Craft!.Options;
-    if (recipes.Count != 21 || recipes.Select(o => o.Item).Distinct().Count() != 21
+    if (recipes.Count != baseRecipes + 3 || recipes.Select(o => o.Item).Distinct().Count() != baseRecipes + 3
         || !new[] { "1-Suit.mod", "1-Booster.mod", "2-Booster.mod" }.All(id => recipes.Any(o => o.Item == id)))
         throw new Exception("Expected one recipe each for the API suit, API module and JSON module.");
     var population = PopulationData.Create(merged, []);
@@ -80,7 +82,6 @@ var db = GameDatabase.Load(order, merged =>
     host.EditData(merged, new HashSet<string> { info.Name });
 });
 CheckBase(db, "with framework");
-using var json = JsonDocument.Parse(File.ReadAllText(Path.Combine(package, "powerarmor.json")));
 var assets = new AssetLocator(GameInstall.Open(args[1]));
 var icons = new ItemIcons(db, path => assets.FindInGroup(path, "Icons"), new ItemIconCache([]));
 foreach (var (number, asset) in new[] { (206, "Microprocessor"), (202, "Servomotor"), (207, "PoweredFrame"), (203, "ReinforcedPlates") })
@@ -107,9 +108,9 @@ var unlocked = ResearchGate.Unlocked(db, ["2297-gamedata.base", "221-PowerArmorF
 var bench = MachineData.From(db, db.Find("200-PowerArmorFramework.mod")!);
 if (args.Length == 2)
 {
-    if (bench?.Craft?.Options.Count != 18 || bench.Craft.Options.Any(o => o.Kind == CraftKind.Armour)
+    if (bench?.Craft?.Options.Count != baseRecipes || bench.Craft.Options.Any(o => o.Kind == CraftKind.Armour)
         || !bench.Craft.Options.Any(o => o.Item == "32-Dorulak.mod"))
-        throw new Exception("Expected all fourteen modules and four components without armor mods.");
+        throw new Exception("Expected all configured modules and four components without armor mods.");
     var standalone = PopulationData.Create(db, []);
     host.Start(new ModHostOptions([info], db, standalone, () => null));
     if (host.Mods.Count != 1 || host.Notices.Count != 0 || host.UiExtensions.Count != 1)
@@ -117,9 +118,12 @@ if (args.Length == 2)
     Console.WriteLine("PASS framework without any armor mods");
     return;
 }
-if (bench?.Craft?.Options.Count != 22 || !unlocked.Contains("200-PowerArmorFramework.mod"))
+int expected = baseRecipes + json.RootElement.GetProperty("armours").EnumerateArray()
+    .Where(a => db.Find(a.GetProperty("torso").GetString()!) != null)
+    .SelectMany(a => a.GetProperty("craftPieces").EnumerateArray()).Select(p => p.GetString()).Distinct().Count();
+if (bench?.Craft?.Options.Count != expected || !unlocked.Contains("200-PowerArmorFramework.mod"))
     throw new Exception("Missing workbench recipes or research unlock in packaged DLL.");
-Console.WriteLine("OK packaged workbench unlock and 22 crafting recipes");
+Console.WriteLine($"OK packaged workbench unlock and {expected} crafting recipes");
 string[][] filters = [
     ["206-PowerArmorFramework.mod"], ["202-PowerArmorFramework.mod"],
     ["207-PowerArmorFramework.mod"], ["203-PowerArmorFramework.mod"],

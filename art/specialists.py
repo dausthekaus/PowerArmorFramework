@@ -91,3 +91,22 @@ both('Aid',jade,1.14,[(0,.24),(.08,.24),(.08,.08),(.23,.08),(.23,-.08),(.08,-.08
 for radius,mat,z in [(.245,pearl,1.13),(.165,dark,1.14)]:
     mark(mat,z,[(radius*math.cos(i*math.pi/24),.52+radius*.5*math.sin(i*math.pi/24)) for i in range(48)])
 render('lazarus',jade)
+
+# Open padlock and keyway.
+brass=ink('Brass',(.99,.57,.045))
+arc=[(.36*math.cos(t),.36+.36*math.sin(t)) for t in [math.pi*i/24 for i in range(25)]]
+arc+=[(-.36,-.12),(-.2,-.12)]
+arc+=[(.20*math.cos(t),.36+.20*math.sin(t)) for t in [math.pi*i/24 for i in range(24,-1,-1)]]
+mark(pearl,1.13,arc)
+both('Lock',brass,1.14,[(0,.17),(.47,.17),(.55,.09),(.55,-.56),(.45,-.66),(0,-.66)])
+mark(dark,1.15,[(.157*math.cos(i*math.pi/24),-.15+.157*math.sin(i*math.pi/24)) for i in range(48)])
+mark(dark,1.16,[(-.06,-.18),(.06,-.18),(.115,-.49),(-.115,-.49)])
+render('lockpicks',brass)
+
+# Sleep crescent and stars.
+violet=ink('Dusk',(.49,.24,1.))
+disc(pearl,1.13,.672)
+mark(dark,1.14,[(.265+.59*math.cos(i*math.pi/24),.21+.59*math.sin(i*math.pi/24)) for i in range(48)])
+for x,y,r in [(.21,.21,.31),(.58,.55,.13),(.54,-.12,.105)]:
+    mark(violet if r>.3 else pearl,1.15,[(x+u*r,y+v*r) for u,v in [(0,1),(.25,.25),(1,0),(.25,-.25),(0,-1),(-.25,-.25),(-1,0),(-.25,.25)]])
+render('sedative',violet)

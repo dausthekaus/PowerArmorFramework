@@ -1,4 +1,4 @@
-# Power Armor Framework 0.18.0
+# Power Armor Framework 0.18.1
 
 A power armor upgrade system for **Meitou 0.31.1 or later**. The manifest sets a minimum version only. Future client updates may still require compatibility fixes. Each character has one persistent module grid. The equipped power armor torso sets the grid size and base power. The separate Dorulak download includes the original heavy suit, the lighter C1 and Series T Infantry. All three suits also work without the framework.
 
@@ -6,7 +6,7 @@ A power armor upgrade system for **Meitou 0.31.1 or later**. The manifest sets a
 
 Download the ZIP files from [GitHub Releases](https://github.com/dausthekaus/PowerArmorFramework/releases). The automatic source archives are for developers.
 
-- **PowerArmorFramework** includes the compiled mod, workbench, five storage containers, components and fourteen modules including Silent Servos, Stealth Girl and Lazarus. It needs a compatible torso to open the module grid.
+- **PowerArmorFramework** includes the compiled mod, workbench, five storage containers, components and sixteen modules including Silent Servos, Stealth Girl and Lazarus. A compatible torso is required to activate the grid.
 - **Dorulak-C1** includes all three standalone suits. PAF detects their torso records automatically. Silent Servos retains its original item ID for existing saves.
 
 Close Meitou and back up existing saves and customized mod folders. Extract each ZIP into the Kenshi `mods` directory. Check that the files are at `mods/PowerArmorFramework/PowerArmorFramework.mod` and `mods/Dorulak/Dorulak.mod`, with `powerarmor.json` only in PowerArmorFramework. Enable the mods you want in the launcher. For a first test with both, follow the steps below.
@@ -16,7 +16,7 @@ Close Meitou and back up existing saves and customized mod folders. Extract each
 ## Try it in game
 
 1. Enable `Dorulak.mod` and `PowerArmorFramework.mod` in the launcher. Restart Meitou.
-2. Equip a registered torso, such as the Dorulak Cuirass. Open your character's main inventory. Click **MODULES** under **LIMBS**. The button works even if LIMBS is disabled.
+2. Open your character's main inventory. Click **MODULES** under **LIMBS**, even without armor. Equip a registered cuirass to activate the grid. The button works even if LIMBS is disabled.
 3. Collect the modules you crafted at the **Power Armor Workbench**. Standard modules use 2×2 cells. The visor uses 2×1, and the improved servos and lightweight plates each use 3×3.
 4. Drag a single module from the character's inventory, backpack or **AVAILABLE MODULES** to the grid. A green preview marks a valid drop. Red means the module cannot be installed there. You can also select a module in the list and click a free cell.
 5. **Left-click** an installed module to switch it off or back on. **Drag** it to move it. Both actions keep its installation priority.
@@ -24,7 +24,7 @@ Close Meitou and back up existing saves and customized mod folders. Extract each
 
 The workbench lists the effect, power and grid size in the recipe and queue details. Hover over a module stat for its description. The inventory item also shows the description. Percentage bonuses use the trained attribute.
 
-The original Dorulak Cuirass opens a 6×6 grid. C1 opens a 6×5 grid and Infantry opens a 5×5 grid. Helmets, boots, pants and items in a bag never unlock it. Unequipping the torso hides MODULES and suspends bonuses. Your character keeps their installed modules and positions when changing or trading armor. The grid closes with the inventory or when the inventory owner changes.
+The original Dorulak Cuirass opens a 6×6 grid. C1 opens a 6×5 grid and Infantry opens a 5×5 grid. Helmets, boots, pants and items in a bag never unlock it. **MODULES** belongs to the character. Losing or removing the powered torso returns installed modules to that character's inventory or backpack. If they do not fit, they stay inactive in **MODULE RECOVERY**. Free up space and click **Recover** for each copy. Equipping a new torso does not reactivate pending returns. A direct swap between supported torsos without an unequipped step preserves positions. A power shortage alone never ejects a module. The grid closes with the inventory or when the inventory owner changes.
 
 ### Dorulak suits
 
@@ -54,7 +54,7 @@ A smaller torso activates only modules that fit entirely within its grid. Click 
 
 ## Suit power
 
-Each original or C1 cuirass supplies **4 power**. Matching Greaves add **2**, Boots add **1** and the Helmet adds **1** for **8 power** with all four pieces equipped. Carried spares supply no power. Each generator adds **6** while its entire footprint fits. The meter shows power used and the current limit. All fourteen modules share a physical case. Letters, symbols and color bands distinguish the inventory icons.
+Each original or C1 cuirass supplies **4 power**. Matching Greaves add **2**, Boots add **1** and the Helmet adds **1** for **8 power** with all four pieces equipped. Carried spares supply no power. Each generator adds **6** while its entire footprint fits. The meter shows power used and the current limit. All sixteen modules share a physical case. Letters, symbols and color bands distinguish the inventory icons.
 
 | Mark | Module | Effect | Power | Size |
 | --- | --- | --- | --- | --- |
@@ -70,6 +70,8 @@ Each original or C1 cuirass supplies **4 power**. Matching Greaves add **2**, Bo
 | Piston | Improved Servos | +30 Strength | Uses 4 | 3×3 |
 | STL | Silent Servos | +8 and 20% of trained Stealth | Uses 2 | 2×2 |
 | Fox mask | Stealth Girl | +30 and 10% of trained Stealth | Uses 4 | 3×2 |
+| Open lock | Precision Lockpicks | +10 Lockpicking and +20% picking speed | Uses 2 | 2×2 |
+| Crescent moon | Sedative | +15 Assassination | Uses 2 | 2×2 |
 | Winged cross | Lazarus | Automatically bandages organic wounds at 0.25 points per simulation second | Uses 3 | 3×2 |
 | Plates | Lightweight Plates | −25% equipped suit weight | Passive, 0 | 3×3 |
 
@@ -142,13 +144,15 @@ Each module uses a Microprocessor and one other ingredient. Equip a registered t
 | Computerized Visor | 1 Microprocessor + 4 Electrical Components | 2 |
 | Improved Servos | 1 Microprocessor + 3 Servomotors | 2 |
 | Stealth Girl | 1 Microprocessor + 4 Servomotors | 2 |
+| Precision Lockpicks | 1 Microprocessor + 2 Servomotors | 2 |
+| Sedative | 1 Microprocessor + 3 Electrical Components | 2 |
 | Lazarus | 1 Microprocessor + 4 Electrical Components | 2 |
 | Silent Servos | 1 Microprocessor + 2 Servomotors | 2 |
 | Lightweight Plates | 1 Microprocessor + 2 Reinforced Plates | 2 |
 
 Lazarus uses no medical supplies. Each powered copy adds one point of bandaging every four simulation seconds. It cannot restore health or blood, revive the dead, or repair robotic parts. Switching it off, losing power or removing the cuirass stops further treatment.
 
-Each Silent Servos module adds a processor and two servomotors to your production plan. You can craft all fourteen module types even without an armor mod.
+Each Silent Servos module adds a processor and two servomotors to your production plan. You can craft all sixteen module types even without an armor mod.
 
 ## Optional test kit
 
@@ -219,9 +223,11 @@ Set `exclusiveCrafting` to `true` to remove the listed pieces from other station
 
 ## Add modules
 
+As of 0.18.1, `Assassination` uses the native skill. Each point granted by a PAF `Lockpicking` module also adds 2% to picking progress per second. Use a fixed bonus with zero bonusPercent for Lockpicking. The timer adjustment uses the existing Harmony dependency to patch Meitou’s internal Lockpicking.Roll method. If the signature changes, PAF logs a warning and keeps the skill bonus.
+
 Specialized modules use fixed effects with zero bonusPercent. Visor applies the same bonus to Perception and Crossbows. ImprovedServos adds flat Strength. WeightReduction applies a percentage above 0 and below 100 to equipped suit weight and permits an energy cost of zero.
 
-Use the framework's `powerarmor.json` as a reference. Each module needs a unique `id`, a new ITEM record ID in `record`, a display `name`, an `attribute` (Strength, Dexterity, Toughness, Athletics, Stealth, Perception, MeleeAttack or MartialArts), a positive `bonus` up to 100, `width` and `height` from 1 to 4, and the filename of a PNG in the pack's `icons/` folder. Set `bonusPercent` to an integer from 0 to 100 for the additional percentage of the trained attribute. Existing packs default to zero. Set `energyCost` to an integer from 1 to 1000 (default 1). A generator instead uses `"attribute": "Generator"`, zero for `bonus`, `bonusPercent` and `energyCost`, and a positive `energyGeneration` up to 1000. Keep published IDs and dimensions stable for saved games. The test kit includes all registered modules. Invalid packs are skipped and logged.
+Use the framework's `powerarmor.json` as a reference. Each module needs a unique `id`, a new ITEM record ID in `record`, a display `name`, an `attribute` (Strength, Dexterity, Toughness, Athletics, Stealth, Perception, MeleeAttack or MartialArts), a positive `bonus` up to 100, `width` and `height` from 1 to 4, and the filename of a PNG in the pack's `icons/` folder. Set `bonusPercent` to an integer from 0 to 100 for the additional percentage of the trained attribute. Existing packs default to zero. Set `energyCost` to an integer from 1 to 1000 (default 1). A generator instead uses `"attribute": "Generator"`, zero for `bonus`, `bonusPercent` and `energyCost`, and a positive `energyGeneration` up to 1000. Keep published IDs and dimensions stable for saved games. The test kit includes all registered modules. With additional packs, equip an empty backpack if the kit exceeds the space in your main inventory. Invalid packs are skipped and logged.
 
 ## Translate the interface
 

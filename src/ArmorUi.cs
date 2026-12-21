@@ -167,10 +167,12 @@ internal sealed class ArmorUi(ArmorPresenter presenter, ArmorCatalog catalog, bo
         Button("close", "X", 320, 4, 28, 25, "toggle");
         Text("name", view.Name, 150, 5, 162, 24);
         var torso = view.Torso;
-        var status = text.Format("status", torso.Name, torso.Width, torso.Height);
+        bool equipped = torso.Record.Length != 0;
+        var status = equipped ? text.Format("status", torso.Name, torso.Width, torso.Height) : text["noTorso"];
+        if (!equipped) Text("owner-help", text["ownerHelp"], 12, gridY, 164, 150);
         if (torso.StrengthPercent > 0) status = text.Format("torsoPower", status, torso.StrengthPercent);
         Text("status", status, 12, 31, 336, 22);
-        float cell = Math.Min(52, 160f / Math.Max(torso.Width, torso.Height));
+        float cell = Math.Min(52, 160f / Math.Max(1, Math.Max(torso.Width, torso.Height)));
         _cell = cell * scale;
         _grid = new(left + 12 * scale, top + gridY * scale, _cell * torso.Width, _cell * torso.Height);
         _returnZone = new(left + 12 * scale, top + inventoryY * scale, 336 * scale, 180 * scale);
@@ -226,7 +228,7 @@ internal sealed class ArmorUi(ArmorPresenter presenter, ArmorCatalog catalog, bo
                 Style = r.Key(shortage ? "invalid" : lit ? "valid" : "cell"), Pickable = false
             });
         }
-        Text("help", shortage ? text.Format("shortfall", view.Demand - view.Capacity) + "\n" + text["offlineHint"]
+        Text("help", !equipped ? text["noTorsoHelp"] : shortage ? text.Format("shortfall", view.Demand - view.Capacity) + "\n" + text["offlineHint"]
             : text[view.Available.Any(m => m.StoredX >= 0) ? "overflowHelp" : "help"], 184, gridY + 40, 164, 120);
         Text("active-bonuses", text["activeBonuses"], 12, effectsY, 336, 22);
         if (view.Bonuses.Length == 0) Text("none", text["none"], 12, effectsY + 23, 336, 20);
@@ -249,7 +251,7 @@ internal sealed class ArmorUi(ArmorPresenter presenter, ArmorCatalog catalog, bo
             });
             panel.Children.Add(row);
         }
-        Text("inventory", text["inventory"], 12, inventoryY, 254, 22);
+        Text("inventory", text[equipped ? "inventory" : "recoverTitle"], 12, inventoryY, 254, 22);
         if (view.Available.Length > 5)
         {
             Button("previous", "<", 276, inventoryY, 32, 22, "previous", _firstAvailable > 0);
@@ -287,11 +289,11 @@ internal sealed class ArmorUi(ArmorPresenter presenter, ArmorCatalog catalog, bo
             });
             panel.Children.Add(source);
         }
-        if (view.Available.Length == 0) Text("empty", text["empty"], 12, inventoryY + 26, 336, 42);
-        string message = view.Message;
+        if (view.Available.Length == 0) Text("empty", text[equipped ? "empty" : "noPending"], 12, inventoryY + 26, 336, 42);
+        string message = !equipped && view.Available.Length == 0 ? text["noTorsoHint"] : view.Message;
         var held = screen.Snapshot.Held;
         var drag = _drag;
-        if (held is not null && catalog.Module(held.Record) is not null)
+        if (equipped && held is not null && catalog.Module(held.Record) is not null)
             drag = new(view, held.Record, -1, -1, 0, 0);
         if (drag is not null && catalog.Module(drag.Record) is { } moving && OverGrid(Pointer))
         {
@@ -330,7 +332,7 @@ internal sealed class ArmorUi(ArmorPresenter presenter, ArmorCatalog catalog, bo
             if (drag.X >= 0 && Inside(_returnZone, Pointer)) message = text["return"];
         }
         Text("message", message, 12, inventoryY + 181, 336, 40);
-        if (enableTestKit)
+        if (enableTestKit && equipped)
             Button("kit", text[view.KitGranted ? "claimed" : "kit"], 12, inventoryY + 224, 336, 30, "kit", !view.KitGranted);
         else Text("workbench", text["craftHint"], 12, inventoryY + 224, 336, 30);
         return panel;
@@ -346,7 +348,7 @@ internal sealed class ArmorUi(ArmorPresenter presenter, ArmorCatalog catalog, bo
     private static bool Inside(UiRect rect, Vector2 p) => p.X >= rect.X && p.X < rect.X + rect.Width
         && p.Y >= rect.Y && p.Y < rect.Y + rect.Height;
 
-    internal bool OverGrid(Vector2 p) => _open && _view is not null && Inside(_grid, p);
+    internal bool OverGrid(Vector2 p) => _open && _view is { Torso.Width: > 0 } && Inside(_grid, p);
 
     private (int X, int Y) Target(Vector2 p, ModuleDefinition module, int grabX = 0, int grabY = 0) =>
         (Math.Clamp((int)((p.X - _grid.X) / _cell) - grabX, 0, Math.Max(0, _view!.Torso.Width - module.Width)),

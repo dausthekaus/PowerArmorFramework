@@ -18,7 +18,7 @@ internal sealed record TorsoDefinition(string Id, string Name, string Record, in
     internal bool Contains(int x, int y, int width, int height) =>
         x >= 0 && y >= 0 && width > 0 && height > 0 && x <= Width - width && y <= Height - height;
 
-    internal bool Contains(StoredModule module) => Contains(module.Item.X, module.Item.Y, module.Width, module.Height);
+    internal bool Contains(StoredModule module) => !module.RecoveryOnly && Contains(module.Item.X, module.Item.Y, module.Width, module.Height);
 }
 public sealed record ModuleDefinition(string Id, string Record, string Name, string Attribute, float Bonus,
     int Width, int Height, string Icon, int EnergyCost = 1, int EnergyGeneration = 0, int BonusPercent = 0)
@@ -31,6 +31,7 @@ public sealed record ModuleDefinition(string Id, string Record, string Name, str
         ? text.Format("generation", EnergyGeneration) : text.Format("cost", EnergyCost);
     private string Effect(ArmorText text, bool description) => Attribute switch
     {
+        "Lockpicking" => text.Format("pickHint", Bonus, Bonus * LockpickSpeed.PercentPerPoint),
         "Bandage" => text.Format("bandageHint", Bonus),
         "Visor" => text.Format("visorHint", Bonus),
         "ImprovedServos" => text.Format("servoHint", Bonus),
@@ -57,6 +58,7 @@ public sealed record ModuleDefinition(string Id, string Record, string Name, str
         else if (IsStat)
         {
             yield return new(text[Stat.ToString()], BonusPercent > 0 ? text.Format("trainedBonus", Bonus, BonusPercent) : $"+{Bonus:0.#}");
+            if (Attribute == "Lockpicking") yield return new(text["pickSpeed"], $"+{Bonus * LockpickSpeed.PercentPerPoint:0.##}%");
             if (Attribute == "Visor") yield return new(text["Crossbows"], $"+{Bonus:0.#}");
         }
         yield return IsGenerator ? new(text["powerOutput"], $"+{EnergyGeneration}")
@@ -211,9 +213,9 @@ internal sealed class ArmorCatalog(ArmorText text)
                 || string.IsNullOrWhiteSpace(module.Name) || !float.IsFinite(module.Bonus) || module.BonusPercent is < 0 or > 100
                 || (module.IsGenerator
                     ? module.Bonus != 0 || module.BonusPercent != 0 || module.EnergyCost != 0 || module.EnergyGeneration is < 1 or > 1000
-                    : module.Attribute is not ("Strength" or "Dexterity" or "Toughness" or "Athletics" or "Stealth"
+                    : module.Attribute is not ("Strength" or "Dexterity" or "Toughness" or "Athletics" or "Stealth" or "Lockpicking" or "Assassination"
                         or "Perception" or "MeleeAttack" or "MartialArts" or "Visor" or "ImprovedServos" or "WeightReduction" or "Bandage")
-                        || (module.Attribute is "Visor" or "ImprovedServos" or "WeightReduction" or "Bandage" && module.BonusPercent != 0)
+                        || (module.Attribute is "Lockpicking" or "Visor" or "ImprovedServos" or "WeightReduction" or "Bandage" && module.BonusPercent != 0)
                         || (module.ReducesWeight && module.Bonus >= 100)
                         || module.Bonus is <= 0 or > 100 || module.EnergyCost < (module.ReducesWeight ? 0 : 1) || module.EnergyCost > 1000 || module.EnergyGeneration != 0)
                 || module.Width is < 1 or > MaxModuleSize || module.Height is < 1 or > MaxModuleSize

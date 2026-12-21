@@ -5,7 +5,9 @@ using Meitou.Simulation.Saving;
 
 namespace PowerArmorFramework;
 
-internal sealed record StoredModule(SaveItem Item, int Width, int Height, int StolenFaction, bool SwitchedOff = false);
+internal sealed record StoredModule(SaveItem Item, int Width, int Height, int StolenFaction, bool SwitchedOff = false,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    bool RecoveryOnly = false);
 internal sealed record SavedGrid(int FormatVersion, bool KitGranted, StoredModule[] Modules, int Revision = 0);
 
 /// <summary>Character-owned module storage. Unknown records retain their saved cells until their pack returns.</summary>

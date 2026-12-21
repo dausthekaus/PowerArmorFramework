@@ -98,6 +98,8 @@
     {"id": "paf.lightweight_plates", "record": "110-PowerArmorFramework.mod", "name": "PAF - Lightweight Plates", "attribute": "WeightReduction", "bonus": 25, "width": 3, "height": 3, "icon": "lightweight_plates.png", "energyCost": 0},
     {"id": "c1.silent_servos", "record": "32-Dorulak.mod", "name": "PAF - Silent Servos", "attribute": "Stealth", "width": 2, "height": 2, "energyCost": 2, "bonus": 8, "bonusPercent": 20, "icon": "c1_silent.png"},
     {"id": "paf.stealth_girl", "record": "111-PowerArmorFramework.mod", "name": "PAF - Stealth Girl", "attribute": "Stealth", "width": 3, "height": 2, "energyCost": 4, "bonus": 30, "bonusPercent": 10, "icon": "stealth_girl.png"},
-    {"id": "paf.lazarus", "record": "112-PowerArmorFramework.mod", "name": "PAF - Lazarus", "attribute": "Bandage", "width": 3, "height": 2, "energyCost": 3, "bonus": 0.25, "icon": "lazarus.png"}
+    {"id": "paf.lazarus", "record": "112-PowerArmorFramework.mod", "name": "PAF - Lazarus", "attribute": "Bandage", "width": 3, "height": 2, "energyCost": 3, "bonus": 0.25, "icon": "lazarus.png"},
+    {"id": "paf.lockpicks", "record": "113-PowerArmorFramework.mod", "name": "PAF - Precision Lockpicks", "attribute": "Lockpicking", "width": 2, "height": 2, "energyCost": 2, "bonus": 10, "icon": "lockpicks.png"},
+    {"id": "paf.sedative", "record": "114-PowerArmorFramework.mod", "name": "PAF - Sedative", "attribute": "Assassination", "width": 2, "height": 2, "energyCost": 2, "bonus": 15, "icon": "sedative.png"}
   ]
 }

@@ -160,7 +160,7 @@ foreach (int invalidPercent in new[] { -1, 101 })
     catch (InvalidDataException) { rejected = true; }
     Check(rejected && catalog.Torso(ordinary) is null, "reject invalid torso percentage " + invalidPercent);
 }
-Check(!system.Views.ContainsKey(hero), "no module access without an equipped torso");
+Check(system.Views[hero].Torso.Width == 0, "empty character panel without an equipped torso");
 system.Inputs(world, [new ArmorCommand(hero, ModuleAction.TestKit, Torso: cuirass) { Tick = world.Tick }]);
 Check(inventory.Items.Count == 0, "simulation rejects a kit request without a torso");
 Equip(cuirass);
@@ -169,9 +169,34 @@ system.Reconcile(world);
 Check(system.Views[hero].Torso.Record == cuirass && system.Views[hero].Capacity == 4, "the torso alone opens the module grid with 4 power");
 foreach (string piece in pieces.Skip(1)) Equip(piece);
 Command(ModuleAction.TestKit);
-Check(inventory.Items.Count == 18 && system.Views[hero].KitGranted, "one-time test kit supplies fourteen real inventory items");
+Check(inventory.Items.Count == pieces.Count + catalog.Modules.Count && system.Views[hero].KitGranted, "one-time test kit supplies sixteen real inventory items");
 Command(ModuleAction.TestKit);
-Check(inventory.Items.Count == 18, "test kit cannot be duplicated");
+Check(inventory.Items.Count == pieces.Count + catalog.Modules.Count, "test kit cannot be duplicated");
+var picks = catalog.Modules.Single(m => m.Id == "paf.lockpicks");
+var sedative = catalog.Modules.Single(m => m.Id == "paf.sedative");
+LockpickSpeed.Install(new HarmonyLib.Harmony("paf.tests.picking"), message => throw new Exception(message));
+var picker = new Meitou.Simulation.Locks.Lockpicking(constants, new BodyOptions());
+var roll = HarmonyLib.AccessTools.Method(picker.GetType(), "Roll");
+float PickProgress(CharacterCold actor)
+{
+    var target = new Meitou.Simulation.Locks.LockState();
+    roll.Invoke(picker, [world, actor, target, 0UL, 1f]);
+    return target.PickTime;
+}
+var skills = cold.Stats!;
+float initialPick = skills[StatsEnumerated.Lockpicking], initialKo = skills[StatsEnumerated.Assassination];
+Command(ModuleAction.Install, picks.Record, 0, 0);
+Command(ModuleAction.Install, sedative.Record, 2, 0);
+Check(skills[StatsEnumerated.Lockpicking] == initialPick + 10 && skills[StatsEnumerated.Assassination] == initialKo + 15
+    && system.Views[hero].Used == 4 && system.Views[hero].Bonuses.Any(b => b.Name == "Picking speed" && b.Value == "+20%"),
+    "Precision Lockpicks and Sedative grant temporary skills and report picking speed");
+Check(Math.Abs(PickProgress(cold) - 1.2f) < .0001f && PickProgress(world.Characters.Cold(other.Slot)!) == 1,
+    "native lock timer advances 20% faster for the wearer only");
+Command(ModuleAction.Toggle, picks.Record, fromX: 0, fromY: 0);
+Check(PickProgress(cold) == 1 && skills[StatsEnumerated.Lockpicking] == initialPick, "disabled picks restore speed and skill");
+Command(ModuleAction.Remove, picks.Record, fromX: 0, fromY: 0);
+Command(ModuleAction.Remove, sedative.Record, fromX: 2, fromY: 0);
+Check(skills[StatsEnumerated.Assassination] == initialKo, "removing Sedative restores Assassination");
 var lazarus = catalog.Modules.Single(m => m.Id == "paf.lazarus");
 Command(ModuleAction.Install, lazarus.Record, 0, 0);
 var patient = cold.Medical!;
@@ -184,7 +209,7 @@ Check(wound.Bandage == 0 && system.Views[hero].Bonuses.Any(b => b.Name == "Auto-
 world.RunTicks(20);
 float treated = wound.Bandage;
 Check(Math.Abs(treated - 20 * world.TickSeconds * .25f) < .0001f && treated > 0 && wound.Flesh == healthy - 20
-    && inventory.Items.Count == 17, $"Lazarus only applies free bandages ({treated} in 20 ticks)");
+    && inventory.Items.Count == pieces.Count + catalog.Modules.Count - 1, $"Lazarus only applies free bandages ({treated} in 20 ticks)");
 Command(ModuleAction.Toggle, lazarus.Record, fromX: 0, fromY: 0);
 world.RunTicks(5);
 Check(wound.Bandage == treated, "Lazarus stops when switched off");
@@ -194,29 +219,36 @@ wound.Flesh = healthy;
 Command(ModuleAction.Install, strength.Record, 0, 0);
 Command(ModuleAction.Install, dexterity.Record, 2, 0);
 Command(ModuleAction.Install, toughness.Record, 0, 2);
-Check(system.Views[hero].Installed.Length == 3 && inventory.Items.Count == 15, "installing consumes exactly the moved items");
+Check(system.Views[hero].Installed.Length == 3 && inventory.Items.Count == pieces.Count + catalog.Modules.Count - 3, "installing consumes exactly the moved items");
 Check(cold.Stats!.Strength == 39 && cold.Stats[StatsEnumerated.Dexterity] == 29 && cold.Stats.Toughness == 29,
     "trained 20 gives 39 STR with the torso and 29 DEX and TGH with basic modules");
 Check(world.Characters.Cold(other.Slot)!.Stats!.Strength == 20, "bonuses affect only the character owning the grid");
 for (int i = 0; i < 20; i++) system.Reconcile(world);
 Check(cold.Stats.Strength == 39 && cold.Stats.Stored(StatsEnumerated.Strength) == 20, "repeated refreshes do not stack or train the bonus");
-var initialSave = world.SaveFields.String(hero, CharacterSaveRecord.Stats, ArmorSystem.SaveKey);
+
 chest.Section = "main";
 
 system.Reconcile(world);
-Check(!system.Views.ContainsKey(hero) && cold.Stats.Strength == 20 && cold.Stats.Toughness == 20,
-    "three accessories and a carried torso grant neither bonuses nor module access");
-inventory.Items.Clear();
+Check(system.Views[hero].Torso.Width == 0 && cold.Stats.Strength == 20 && cold.Stats.Toughness == 20,
+    "three accessories and a carried torso grant no bonuses or active slots");
+Check(system.Views[hero].Installed.Length == 0 && new[] { strength, toughness, dexterity }.All(m =>
+    inventory.Items.Count(i => i.Record == m.Record) == 1), "losing the torso returns each module once");
+inventory.Items.RemoveAll(i => pieces.Contains(i.Record));
 Equip(ordinary);
 foreach (string piece in pieces.Skip(1)) Equip(piece);
 system.Reconcile(world);
-Check(!system.Views.ContainsKey(hero) && cold.Stats.Strength == 20, "ordinary body armor does not unlock modules");
+Check(system.Views[hero].Torso.Width == 0 && cold.Stats.Strength == 20, "ordinary body armor does not unlock modules");
 void Switch(string record)
 {
     inventory.Items.RemoveAll(i => i.Section == "armour");
     Equip(record);
     system.Reconcile(world);
 }
+Switch(cuirass);
+Command(ModuleAction.Install, strength.Record, 0, 0);
+Command(ModuleAction.Install, dexterity.Record, 2, 0);
+Command(ModuleAction.Install, toughness.Record, 0, 2);
+var initialSave = world.SaveFields.String(hero, CharacterSaveRecord.Stats, ArmorSystem.SaveKey);
 Switch(small);
 Check(system.Views[hero].Installed.Length == 1 && system.Views[hero].Available.Count(m => m.StoredX >= 0) == 2
     && cold.Stats.Strength == 31 && cold.Stats.Toughness == 20 && cold.Stats[StatsEnumerated.Dexterity] == 20,
@@ -385,7 +417,11 @@ try
         "native save keeps trained attributes and restores the temporary +19 once");
 }
 finally { if (Directory.Exists(saveFolder)) Directory.Delete(saveFolder, true); }
+world.RunTicks(1); // The first tick after SaveCapture releases the native save hold.
+foreach (var item in filler) Check(inventory.Add(item), "refill inventory for recovery test");
 Switch(ordinary);
+Check(system.Views[hero].Available.Length == 3 && system.Views[hero].Installed.Length == 0,
+    "no space leaves all three modules in recovery");
 try
 {
     SaveCapture.Capture(world, data, new SaveClock(2, 10, 0)).Write(saveFolder);
@@ -396,18 +432,31 @@ try
     var slot = Enumerable.Range(0, dormantWorld.Characters.HighWater).Single(i => dormantWorld.Characters.Cold(i)?.Name == "Hero");
     var savedHero = dormantWorld.Characters.Cold(slot)!;
     var id = dormantWorld.Characters.IdOf(slot);
-    Check(!dormant.Views.ContainsKey(id) && savedHero.Stats!.Strength == 20, "save/load without a compatible torso keeps bonuses dormant");
+    Check(dormant.Views[id].Torso.Width == 0 && savedHero.Stats!.Strength == 20, "save/load without a compatible torso keeps bonuses dormant");
     var items = savedHero.Inventory!.Items;
     items.RemoveAll(i => i.Section == "armour");
     var body = factory.Create(cuirass)!;
     body.Section = body.EquipmentSection;
     items.Add(body);
     dormant.Reconcile(dormantWorld);
-    Check(dormant.Views[id].Installed.Length == 3 && dormant.Views[id].KitGranted && savedHero.Stats!.Strength == 39,
-        "re-equipping after a dormant save recovers the same modules and kit claim");
+    Check(dormant.Views[id].Installed.Length == 0 && dormant.Views[id].Available.Count(a => a.StoredX >= 0) == 3 && dormant.Views[id].KitGranted && savedHero.Stats!.Strength == 28,
+        "pending recovery stays inactive after loading and re-equipping");
 }
 finally { if (Directory.Exists(saveFolder)) Directory.Delete(saveFolder, true); }
-Switch(cuirass);
+world.RunTicks(1);
+foreach (var item in filler) inventory.Remove(item);
+foreach (var m in system.Views[hero].Available)
+    Command(ModuleAction.Remove, m.Record, fromX: m.StoredX, fromY: m.StoredY);
+Check(system.Views[hero].Available.Length == 0 && inventory.Items.Count(i => i.Record == strength.Record) == 1,
+    "Recover works without a torso and returns each copy once");
+void RestoreTestLoadout()
+{
+    Switch(cuirass);
+    Command(ModuleAction.Install, dexterity.Record, 2, 0);
+    Command(ModuleAction.Install, toughness.Record, 0, 2);
+    Command(ModuleAction.Install, strength.Record, 2, 2);
+}
+RestoreTestLoadout();
 Check(logs.Count == 0, "no module save errors were logged");
 
 CheckPower();
@@ -547,9 +596,10 @@ using (ui.Register(extension, repo))
         Switch(large);
         Check(Inventory(hero).Count(c => c.Action == extension.Id + ":cell") == 48, $"{mode} 8x6 grid resizes without reopening inventory");
         Switch(ordinary);
-        Check(!Inventory(hero).Any(c => c.Action.StartsWith(extension.Id)), $"{mode} ordinary armor restores the original inventory");
-        Switch(cuirass);
-        ui.DispatchScreen("inventory", Find(Inventory(hero), "toggle").Name);
+        var idle = Inventory(hero);
+        Check(HasPanel(idle) && Find(idle, "toggle").Enabled && idle.Any(c => c.Caption == catalog.Text["noTorso"])
+            && !idle.Any(c => c.Action == extension.Id + ":cell"), $"{mode} ordinary armor keeps MODULES visible with no active grid");
+        RestoreTestLoadout();
         Check(HasPanel(Inventory(hero)), $"{mode} re-equipping Dorulak restores access");
         Check(!HasPanel(Inventory(other)), $"{mode} changing inventory owner closes the drawer");
         var available = Inventory(other);
@@ -791,11 +841,14 @@ void CheckSpecialModules()
     Check(inv.ContentWeight() == 54, "uninstalling plates restores exactly one discount");
     gear[0].Section = "main";
     system.Reconcile(w);
-    Check(!system.Views.ContainsKey(id) && stats.Strength == 20 && stats[StatsEnumerated.Perception] == 13
+    Check(system.Views[id].Torso.Width == 0 && stats.Strength == 20 && stats[StatsEnumerated.Perception] == 13
         && stats[StatsEnumerated.Crossbows] == 27 && inv.ContentWeight() == 72, "removing the torso restores all weights and attributes");
     gear[0].Section = "armour";
     system.Reconcile(w);
-    Check(inv.ContentWeight() == 54 && stats.Strength == 58 && View().Used == 8, "re-equipping reactivates the saved loadout");
+    Check(View().Installed.Length == 0 && stats.Strength == 28 && View().Used == 0, "re-equipping starts with an empty grid");
+    Fit("Visor", 4, 5);
+    Fit("ImprovedServos", 0, 0);
+    Fit("WeightReduction", 3, 0);
     Fit("WeightReduction", 3, 0, true);
     Check(inv.ContentWeight() == 72, "removing the last plate restores graded weights");
     Fit("WeightReduction", 3, 0);
@@ -967,7 +1020,7 @@ void CheckPower()
         "smaller torso excludes out-of-bounds generation and bonuses");
     inv.Items.Remove(alt);
     system.Reconcile(w);
-    Check(!system.Views.ContainsKey(id) && stats.Strength == 20 && stats[StatsEnumerated.Athletics] == 20,
+    Check(system.Views[id].Torso.Width == 0 && stats.Strength == 20 && stats[StatsEnumerated.Athletics] == 20,
         "unequipping removes all power armor effects");
 }
 
@@ -1101,8 +1154,8 @@ void CheckWorkbench()
     var machine = production.Ensure(w, site)!;
     var bench = machine.Data.Craft!;
     Check(machine.Data.PowerOutput == -10 && machine.Data.Stat == 8 && machine.Inputs.Length == 2
-        && bench.Options.Count == 22 && bench.Options.Count(o => o.Kind == CraftKind.Armour) == 4,
-        "native machine offers four armor pieces, fourteen modules and four components");
+        && bench.Options.Count == 8 + catalog.Modules.Count && bench.Options.Count(o => o.Kind == CraftKind.Armour) == 4,
+        "native machine offers four armor pieces, sixteen modules and four components");
     Check(bench.Options.All(o => production.CanCraft(w, bench, o) == (o.Kind == CraftKind.Item)),
         "component and module recipes are available before Dorulak Power Armour");
     void Queue(string key) => production.Inputs(w, [new QueueCraft(site.Id, key) { Tick = w.Tick }]);
@@ -1286,6 +1339,12 @@ void CheckWorkbench()
             foreach (var input in machine.Inputs) input.Count = (int)MathF.Ceiling(input.Rate);
             Work();
             var made = machine.Craft.Done.Single();
+            // A single chest need not hold every registered module at the same time.
+            if (id == ArmorWorkbench.ModuleChest && !inventory.Copy().Add(made.Copy()))
+            {
+                Check(Haul("StorageFor", w, site, made, courier, pos) is null, "full chest rejects dispatch");
+                inventory.Items.Clear();
+            }
             Check((string?)Haul("StorageFor", w, site, made, courier, pos) == box.Id &&
                 (string?)Haul("HaulSource", w, courier, box, bin, bag) == site.Id, plan.Name + " routes " + item + " from the bench");
             Haul("TakeForHaul", w, bag, machine, bin);
@@ -1335,8 +1394,8 @@ void CheckWorkbench()
         {
             var loaded = restored.Machines.Find(bin.Site);
             Check(loaded?.Storage is { } contents && loaded.Data.StorageLimit.ToHashSet().SetEquals(filters[id])
-                && contents.Items.Count == filters[id].Length && contents.Items.All(i => i.Quantity == 1)
-                && contents.Items.Select(i => i.Record).ToHashSet().SetEquals(filters[id]), id + " retains filters and stock after reload");
+                && contents.Items.Count == bin.Storage!.Items.Count && contents.Items.Count > 0 && contents.Items.All(i => i.Quantity == 1)
+                && contents.Items.Select(i => i.Record).ToHashSet().SetEquals(bin.Storage.Items.Select(i => i.Record)), id + " retains filters and stock after reload");
         }
         Check(restored.Research.IsUnlocked(ArmorWorkbench.Building), "bench unlock survives native save and load");
     }

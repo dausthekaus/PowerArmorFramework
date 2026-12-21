@@ -134,6 +134,8 @@ internal static class ArmorWorkbench
                 "Perception" => (Electrical, 3),
                 "MeleeAttack" => (Steel, 2),
                 "MartialArts" => (ArmorPlate, 2),
+                "Lockpicking" => (Servo, 2),
+                "Assassination" => (Electrical, 3),
                 "Bandage" => (Electrical, 4),
                 "Generator" => (Alloy, 2),
                 "Athletics" => (Copper, 2),
