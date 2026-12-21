@@ -96,6 +96,8 @@
     {"id": "paf.visor", "record": "108-PowerArmorFramework.mod", "name": "PAF - Computerized Visor", "attribute": "Visor", "bonus": 20, "width": 2, "height": 1, "icon": "visor.png", "energyCost": 4},
     {"id": "paf.improved_servos", "record": "109-PowerArmorFramework.mod", "name": "PAF - Improved Servos", "attribute": "ImprovedServos", "bonus": 30, "width": 3, "height": 3, "icon": "improved_servos.png", "energyCost": 4},
     {"id": "paf.lightweight_plates", "record": "110-PowerArmorFramework.mod", "name": "PAF - Lightweight Plates", "attribute": "WeightReduction", "bonus": 25, "width": 3, "height": 3, "icon": "lightweight_plates.png", "energyCost": 0},
-    {"id": "c1.silent_servos", "record": "32-Dorulak.mod", "name": "PAF - Silent Servos", "attribute": "Stealth", "width": 2, "height": 2, "energyCost": 2, "bonus": 8, "bonusPercent": 20, "icon": "c1_silent.png"}
+    {"id": "c1.silent_servos", "record": "32-Dorulak.mod", "name": "PAF - Silent Servos", "attribute": "Stealth", "width": 2, "height": 2, "energyCost": 2, "bonus": 8, "bonusPercent": 20, "icon": "c1_silent.png"},
+    {"id": "paf.stealth_girl", "record": "111-PowerArmorFramework.mod", "name": "PAF - Stealth Girl", "attribute": "Stealth", "width": 3, "height": 2, "energyCost": 4, "bonus": 30, "bonusPercent": 10, "icon": "stealth_girl.png"},
+    {"id": "paf.lazarus", "record": "112-PowerArmorFramework.mod", "name": "PAF - Lazarus", "attribute": "Bandage", "width": 3, "height": 2, "energyCost": 3, "bonus": 0.25, "icon": "lazarus.png"}
   ]
 }

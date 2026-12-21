@@ -46,6 +46,8 @@ try:
         output = stage/rel
         # Only migrate stock registry versions. Never replace locally tuned modules.
         if rel.as_posix() == "powerarmor.json" and output.exists() and sha(output) not in {
+                "bee89f5d4de81ee04e7db48ca2a11cbc3fbcb97c990eefdcd6318bec80cbcc4a",
+                "510256d83d2caf0558a0faafd31f41ba032a530bceb07a95a5d7315a87c9cadc",
                 "a93b15549e944a3721dc5058b480dcb0f8b1f71f4e4b15959c9a0e1e79dc3327",
                 "711463c56e274e55ec066b4fd41151cd75bf955c5cc58a5ca58a5d4a9dbb2316",
                 "c6a1ae3208056e67ec8e2ead72a0cb6b6ea050791f8b89eba25bb637af3e8be4",

@@ -32,3 +32,5 @@ if __name__ == "__main__":
         build("storage.py")
     else:
         build()
+        build("silent.py")
+        build("specialists.py")

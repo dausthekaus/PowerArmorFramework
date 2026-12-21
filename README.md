@@ -1,4 +1,4 @@
-# Power Armor Framework 0.15.0
+# Power Armor Framework 0.17.0
 
 A power armor upgrade system for **Meitou 0.31.1 or later**. The manifest sets a minimum version only. Future client updates may still require compatibility fixes. Each character has one persistent module grid. The equipped power armor torso sets the grid size and base power. The separate Dorulak download includes the original heavy suit, the lighter C1 and Series T Infantry. All three suits also work without the framework.
 
@@ -6,7 +6,7 @@ A power armor upgrade system for **Meitou 0.31.1 or later**. The manifest sets a
 
 Download the ZIP files from [GitHub Releases](https://github.com/dausthekaus/PowerArmorFramework/releases). The automatic source archives are for developers.
 
-- **PowerArmorFramework** includes the compiled mod, workbench, five storage containers, components and twelve modules including Silent Servos. It needs a compatible torso to open the module grid.
+- **PowerArmorFramework** includes the compiled mod, workbench, five storage containers, components and fourteen modules including Silent Servos, Stealth Girl and Lazarus. It needs a compatible torso to open the module grid.
 - **Dorulak-C1** includes all three standalone suits. PAF detects their torso records automatically. Silent Servos retains its original item ID for existing saves.
 
 Close Meitou and back up existing saves and customized mod folders. Extract each ZIP into the Kenshi `mods` directory. Check that the files are at `mods/PowerArmorFramework/PowerArmorFramework.mod` and `mods/Dorulak/Dorulak.mod`, with `powerarmor.json` only in PowerArmorFramework. Enable the mods you want in the launcher. For a first test with both, follow the steps below.
@@ -28,7 +28,7 @@ The original Dorulak Cuirass opens a 6×6 grid. C1 opens a 6×5 grid and Infantr
 
 ### Dorulak suits
 
-Choose **Wanderer Dorulak C1** for a new game with all four pieces equipped. For an existing character, research **Dorulak Power Armour** and craft the C1 pieces. All three suits use the same research. The C1 mantle is a separate belt. Choose **Wanderer Dorulak Infantry** to try Series T. Its torso supplies 3 power and each matching piece supplies 1. The footwear adapts to the character model.
+Choose **Dorulak Field Test** for one C1 leader and three Infantry soldiers. Choose **Wanderer Dorulak C1** for a new game with all four pieces equipped. For an existing character, research **Dorulak Power Armour** and craft the C1 pieces. All three suits use the same research. The C1 mantle is a separate belt. Choose **Wanderer Dorulak Infantry** to try Series T. Its torso supplies 3 power and each matching piece supplies 1. The footwear adapts to the character model.
 
 | Full set with the framework | Original | C1 | Infantry |
 | --- | --- | --- | --- |
@@ -54,7 +54,7 @@ A smaller torso activates only modules that fit entirely within its grid. Click 
 
 ## Suit power
 
-Each Dorulak cuirass supplies **4 power**. Matching Greaves add **2**, Boots add **1** and the Helmet adds **1** for **8 power** with all four pieces equipped. Carried spares supply no power. Each generator adds **6** while its entire footprint fits. The meter shows power used and the current limit. The eleven built-in modules and Silent Servos share a physical case. Letters, symbols and color bands distinguish the inventory icons.
+Each original or C1 cuirass supplies **4 power**. Matching Greaves add **2**, Boots add **1** and the Helmet adds **1** for **8 power** with all four pieces equipped. Carried spares supply no power. Each generator adds **6** while its entire footprint fits. The meter shows power used and the current limit. All fourteen modules share a physical case. Letters, symbols and color bands distinguish the inventory icons.
 
 | Mark | Module | Effect | Power | Size |
 | --- | --- | --- | --- | --- |
@@ -66,12 +66,14 @@ Each Dorulak cuirass supplies **4 power**. Matching Greaves add **2**, Boots add
 | ATK | Melee Attack | +6 and 20% of trained Melee Attack | Uses 4 | 2×2 |
 | MA | Martial Arts | +6 and 20% of trained Martial Arts | Uses 3 | 2×2 |
 | + | Generator | +6 capacity | Supplies 6 | 2×2 |
-| V | Computerized Visor | +20 Perception and +20 Crossbows | Uses 4 | 2×1 |
-| S+ | Improved Servos | +30 Strength | Uses 4 | 3×3 |
+| Reticle | Computerized Visor | +20 Perception and +20 Crossbows | Uses 4 | 2×1 |
+| Piston | Improved Servos | +30 Strength | Uses 4 | 3×3 |
 | STL | Silent Servos | +8 and 20% of trained Stealth | Uses 2 | 2×2 |
-| LP | Lightweight Plates | −25% equipped suit weight | Passive, 0 | 3×3 |
+| Fox mask | Stealth Girl | +30 and 10% of trained Stealth | Uses 4 | 3×2 |
+| Winged cross | Lazarus | Automatically bandages organic wounds at 0.25 points per simulation second | Uses 3 | 3×2 |
+| Plates | Lightweight Plates | −25% equipped suit weight | Passive, 0 | 3×3 |
 
-The three specialized modules fit together on the original and C1 suits at **8 / 8**. Place both 3×3 modules side by side and the visor below them. Lightweight Plates reduce the original set from 72 to 54 kg and C1 from 36 to 27 kg. A second copy brings those weights to 40.5 kg and 20.25 kg respectively. The plates keep working during a power shortage. Unequipped items and unrelated gear keep their normal weight.
+The visor, improved servos and lightweight plates fit together on the original and C1 suits at **8 / 8**. Place both 3×3 modules side by side and the visor below them. Lightweight Plates reduce the original set from 72 to 54 kg and C1 from 36 to 27 kg. A second copy brings those weights to 40.5 kg and 20.25 kg respectively. The plates keep working during a power shortage. Unequipped items and unrelated gear keep their normal weight.
 
 With 50 trained Strength, the original cuirass grants 20. Each Strength module adds another 15.5, so one module gives 85.5 total and two give 101 before other game modifiers. The percentages use the same trained value and never compound. The grid shows the current contribution of each active module. **ACTIVE BONUSES** lists the combined contribution of the cuirass and powered modules by attribute, plus generator output and the effective percentage of suit weight removed. It updates when you toggle a module or lose power.
 
@@ -139,10 +141,14 @@ Each module uses a Microprocessor and one other ingredient. Equip a registered t
 | Martial Arts | 1 Microprocessor + 2 Armour Plating | 2 |
 | Computerized Visor | 1 Microprocessor + 4 Electrical Components | 2 |
 | Improved Servos | 1 Microprocessor + 3 Servomotors | 2 |
+| Stealth Girl | 1 Microprocessor + 4 Servomotors | 2 |
+| Lazarus | 1 Microprocessor + 4 Electrical Components | 2 |
 | Silent Servos | 1 Microprocessor + 2 Servomotors | 2 |
 | Lightweight Plates | 1 Microprocessor + 2 Reinforced Plates | 2 |
 
-Each Silent Servos module adds a processor and two servomotors to your production plan. You can craft all twelve module types even without an armor mod.
+Lazarus uses no medical supplies. Each powered copy adds one point of bandaging every four simulation seconds. It cannot restore health or blood, revive the dead, or repair robotic parts. Switching it off, losing power or removing the cuirass stops further treatment.
+
+Each Silent Servos module adds a processor and two servomotors to your production plan. You can craft all fourteen module types even without an armor mod.
 
 ## Optional test kit
 

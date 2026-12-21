@@ -25,11 +25,13 @@ internal sealed record ModuleDefinition(string Id, string Record, string Name, s
 {
     internal bool IsGenerator => Attribute == "Generator";
     internal bool ReducesWeight => Attribute == "WeightReduction";
-    internal bool IsStat => !IsGenerator && !ReducesWeight;
+    internal bool Bandages => Attribute == "Bandage";
+    internal bool IsStat => !IsGenerator && !ReducesWeight && !Bandages;
     internal string PowerLabel(ArmorText text) => IsGenerator
         ? text.Format("generation", EnergyGeneration) : text.Format("cost", EnergyCost);
     private string Effect(ArmorText text, bool description) => Attribute switch
     {
+        "Bandage" => text.Format("bandageHint", Bonus),
         "Visor" => text.Format("visorHint", Bonus),
         "ImprovedServos" => text.Format("servoHint", Bonus),
         "WeightReduction" => text.Format("platesHint", Bonus),
@@ -51,6 +53,7 @@ internal sealed record ModuleDefinition(string Id, string Record, string Name, s
     internal IEnumerable<UiItemTooltipLine> Details(ArmorText text)
     {
         if (ReducesWeight) yield return new(text["weightEffect"], $"-{Bonus:0.#}%");
+        else if (Bandages) yield return new(text["Bandage"], text.Format("bandageRate", Bonus));
         else if (IsStat)
         {
             yield return new(text[Stat.ToString()], BonusPercent > 0 ? text.Format("trainedBonus", Bonus, BonusPercent) : $"+{Bonus:0.#}");
@@ -206,8 +209,8 @@ internal sealed class ArmorCatalog(ArmorText text)
                 || (module.IsGenerator
                     ? module.Bonus != 0 || module.BonusPercent != 0 || module.EnergyCost != 0 || module.EnergyGeneration is < 1 or > 1000
                     : module.Attribute is not ("Strength" or "Dexterity" or "Toughness" or "Athletics" or "Stealth"
-                        or "Perception" or "MeleeAttack" or "MartialArts" or "Visor" or "ImprovedServos" or "WeightReduction")
-                        || (module.Attribute is "Visor" or "ImprovedServos" or "WeightReduction" && module.BonusPercent != 0)
+                        or "Perception" or "MeleeAttack" or "MartialArts" or "Visor" or "ImprovedServos" or "WeightReduction" or "Bandage")
+                        || (module.Attribute is "Visor" or "ImprovedServos" or "WeightReduction" or "Bandage" && module.BonusPercent != 0)
                         || (module.ReducesWeight && module.Bonus >= 100)
                         || module.Bonus is <= 0 or > 100 || module.EnergyCost < (module.ReducesWeight ? 0 : 1) || module.EnergyCost > 1000 || module.EnergyGeneration != 0)
                 || module.Width is < 1 or > MaxModuleSize || module.Height is < 1 or > MaxModuleSize

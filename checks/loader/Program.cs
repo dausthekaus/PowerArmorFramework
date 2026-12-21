@@ -63,9 +63,9 @@ var unlocked = ResearchGate.Unlocked(db, ["2297-gamedata.base", "221-PowerArmorF
 var bench = MachineData.From(db, db.Find("200-PowerArmorFramework.mod")!);
 if (args.Length == 2)
 {
-    if (bench?.Craft?.Options.Count != 16 || bench.Craft.Options.Any(o => o.Kind == CraftKind.Armour)
+    if (bench?.Craft?.Options.Count != 18 || bench.Craft.Options.Any(o => o.Kind == CraftKind.Armour)
         || !bench.Craft.Options.Any(o => o.Item == "32-Dorulak.mod"))
-        throw new Exception("Expected all twelve modules and four components without armor mods.");
+        throw new Exception("Expected all fourteen modules and four components without armor mods.");
     var standalone = PopulationData.Create(db, []);
     host.Start(new ModHostOptions([info], db, standalone, () => null));
     if (host.Mods.Count != 1 || host.Notices.Count != 0 || host.UiExtensions.Count != 1)
@@ -73,9 +73,9 @@ if (args.Length == 2)
     Console.WriteLine("PASS framework without any armor mods");
     return;
 }
-if (bench?.Craft?.Options.Count != 20 || !unlocked.Contains("200-PowerArmorFramework.mod"))
+if (bench?.Craft?.Options.Count != 22 || !unlocked.Contains("200-PowerArmorFramework.mod"))
     throw new Exception("Missing workbench recipes or research unlock in packaged DLL.");
-Console.WriteLine("OK packaged workbench unlock and twenty crafting recipes");
+Console.WriteLine("OK packaged workbench unlock and 22 crafting recipes");
 string[][] filters = [
     ["206-PowerArmorFramework.mod"], ["202-PowerArmorFramework.mod"],
     ["207-PowerArmorFramework.mod"], ["203-PowerArmorFramework.mod"],

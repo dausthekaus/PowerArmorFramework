@@ -75,11 +75,14 @@ var c1Pack = JsonSerializer.Deserialize<PackDefinition>(File.ReadAllText(Path.Co
 Check(c1Pack.Armours.Single(a => a.Torso == "10-Dorulak.mod") is { GridWidth: 6, GridHeight: 6 }
     && c1Pack.Armours.Single(a => a.Torso == "24-Dorulak.mod") is { GridWidth: 6, GridHeight: 5, EnergyCapacity: 4 },
     "the C1 registry preserves the original grid and removes one row only for C1");
-var silent = c1Pack.Modules.Single(m => m.Attribute == "Stealth");
+var silent = c1Pack.Modules.Single(m => m.Id == "c1.silent_servos");
 Check(silent.Stat == StatsEnumerated.Stealth && silent is { Bonus: 8, BonusPercent: 20, Width: 2, Height: 2, EnergyCost: 2 }
     && File.Exists(Path.Combine(c1Dir, "icons", silent.Icon)) && silent.Tooltip(catalog.Text).Contains("Stealth")
     && silent.Description(catalog.Text).Contains(catalog.Text["c1.silent_servos.description"]),
     "Silent Servos use the Stealth attribute, icon and localized description");
+var fox = c1Pack.Modules.Single(m => m.Id == "paf.stealth_girl");
+Check(fox.Stat == StatsEnumerated.Stealth && fox is { Bonus: 30, BonusPercent: 10, Width: 3, Height: 2, EnergyCost: 4 }
+    && File.Exists(Path.Combine(repo, "icons", fox.Icon)) && fox.Description(catalog.Text).Contains("kitsune"), "Stealth Girl stats, artwork and description");
 Check(!catalog.EnableTestKit, "stock production settings disable test kits");
 Check(previousSmithy.Count(r => catalog.CraftPieces.Contains(r.TargetStringId)) == 4 &&
     db.Find("2296-gamedata.base")!.GetReferences("armour crafts").SequenceEqual(previousSmithy.Where(r => !catalog.CraftPieces.Contains(r.TargetStringId))),
@@ -166,13 +169,32 @@ system.Reconcile(world);
 Check(system.Views[hero].Torso.Record == cuirass && system.Views[hero].Capacity == 4, "the torso alone opens the module grid with 4 power");
 foreach (string piece in pieces.Skip(1)) Equip(piece);
 Command(ModuleAction.TestKit);
-Check(inventory.Items.Count == 16 && system.Views[hero].KitGranted, "one-time test kit supplies twelve real inventory items");
+Check(inventory.Items.Count == 18 && system.Views[hero].KitGranted, "one-time test kit supplies fourteen real inventory items");
 Command(ModuleAction.TestKit);
-Check(inventory.Items.Count == 16, "test kit cannot be duplicated");
+Check(inventory.Items.Count == 18, "test kit cannot be duplicated");
+var lazarus = catalog.Modules.Single(m => m.Id == "paf.lazarus");
+Command(ModuleAction.Install, lazarus.Record, 0, 0);
+var patient = cold.Medical!;
+var wound = patient.Parts.First();
+float healthy = wound.Flesh;
+wound.Flesh -= 20;
+system.Inputs(world, []);
+system.SlowWorld(world);
+Check(wound.Bandage == 0 && system.Views[hero].Bonuses.Any(b => b.Name == "Auto-bandage"), "Lazarus waits for simulation time");
+world.RunTicks(20);
+float treated = wound.Bandage;
+Check(Math.Abs(treated - 20 * world.TickSeconds * .25f) < .0001f && treated > 0 && wound.Flesh == healthy - 20
+    && inventory.Items.Count == 17, $"Lazarus only applies free bandages ({treated} in 20 ticks)");
+Command(ModuleAction.Toggle, lazarus.Record, fromX: 0, fromY: 0);
+world.RunTicks(5);
+Check(wound.Bandage == treated, "Lazarus stops when switched off");
+Command(ModuleAction.Remove, lazarus.Record, fromX: 0, fromY: 0);
+wound.Bandage = 0;
+wound.Flesh = healthy;
 Command(ModuleAction.Install, strength.Record, 0, 0);
 Command(ModuleAction.Install, dexterity.Record, 2, 0);
 Command(ModuleAction.Install, toughness.Record, 0, 2);
-Check(system.Views[hero].Installed.Length == 3 && inventory.Items.Count == 13, "installing consumes exactly the moved items");
+Check(system.Views[hero].Installed.Length == 3 && inventory.Items.Count == 15, "installing consumes exactly the moved items");
 Check(cold.Stats!.Strength == 39 && cold.Stats[StatsEnumerated.Dexterity] == 29 && cold.Stats.Toughness == 29,
     "trained 20 gives 39 STR with the torso and 29 DEX and TGH with basic modules");
 Check(world.Characters.Cold(other.Slot)!.Stats!.Strength == 20, "bonuses affect only the character owning the grid");
@@ -974,7 +996,7 @@ CharacterId Spawn(World w, string name)
     var character = new CharacterCold
     {
         Name = name, RecordId = template.StringId, IsPlayer = true, Faction = data.PlayerFaction, SquadId = squad.Id,
-        Stats = new CharacterStats(), Medical = MedicalState.Create(RaceData.From(race, db), 20), Appearance = appearance, Inventory = new Inventory()
+        Race = RaceData.From(race, db), Stats = new CharacterStats(), Medical = MedicalState.Create(RaceData.From(race, db), 20), Appearance = appearance, Inventory = new Inventory()
     };
     foreach (var stat in new[] { StatsEnumerated.Strength, StatsEnumerated.Dexterity, StatsEnumerated.Toughness }) character.Stats[stat] = 20;
     var id = w.Characters.Spawn(new CharacterHot { Health = 100 }, character, 0);
@@ -1079,8 +1101,8 @@ void CheckWorkbench()
     var machine = production.Ensure(w, site)!;
     var bench = machine.Data.Craft!;
     Check(machine.Data.PowerOutput == -10 && machine.Data.Stat == 8 && machine.Inputs.Length == 2
-        && bench.Options.Count == 20 && bench.Options.Count(o => o.Kind == CraftKind.Armour) == 4,
-        "native machine offers four armor pieces, twelve modules and four components");
+        && bench.Options.Count == 22 && bench.Options.Count(o => o.Kind == CraftKind.Armour) == 4,
+        "native machine offers four armor pieces, fourteen modules and four components");
     Check(bench.Options.All(o => production.CanCraft(w, bench, o) == (o.Kind == CraftKind.Item)),
         "component and module recipes are available before Dorulak Power Armour");
     void Queue(string key) => production.Inputs(w, [new QueueCraft(site.Id, key) { Tick = w.Tick }]);

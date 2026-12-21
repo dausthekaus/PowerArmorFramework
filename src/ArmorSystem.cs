@@ -33,7 +33,7 @@ internal sealed class ArmorSystem(ArmorCatalog catalog, ItemFactory factory, Act
         Reconcile(world);
     }
 
-    public void Schedule(World world) => Reconcile(world);
+    public void Schedule(World world) => Reconcile(world, world.TickSeconds);
     public void SlowWorld(World world) => Reconcile(world);
 
     private ModuleGrid? Grid(World world, CharacterId id)
@@ -211,7 +211,8 @@ internal sealed class ArmorSystem(ArmorCatalog catalog, ItemFactory factory, Act
     private static float ModuleAmount(CharacterStats? stats, ModuleDefinition module) =>
         module.Bonus + Percent(stats, module.Stat, module.BonusPercent);
 
-    internal void Reconcile(World world)
+    // Only Schedule advances time. Inputs, loading and UI refreshes must never treat wounds.
+    internal void Reconcile(World world, float elapsed = 0)
     {
         foreach (var item in _lightened) ArmorWeights.Reset(item);
         _lightened.Clear();
@@ -231,17 +232,21 @@ internal sealed class ArmorSystem(ArmorCatalog catalog, ItemFactory factory, Act
             var fitted = grid.Modules.Where(torso.Contains).ToArray();
             var power = ResolvePower(fitted, torso, inventory);
             var totals = new Dictionary<StatsEnumerated, float>();
-            float weightFactor = 1;
+            float weightFactor = 1, bandageRate = 0;
             int generated = 0;
             foreach (var module in power.Online.Values)
             {
                 generated += module.EnergyGeneration;
+                if (module.Bandages) bandageRate += module.Bonus;
                 if (module.ReducesWeight) weightFactor *= 1 - module.Bonus / 100f;
                 if (!module.IsStat) continue;
                 totals[module.Stat] = totals.GetValueOrDefault(module.Stat) + ModuleAmount(stats, module);
                 if (module.Attribute == "Visor")
                     totals[StatsEnumerated.Crossbows] = totals.GetValueOrDefault(StatsEnumerated.Crossbows) + module.Bonus;
             }
+            if (bandageRate > 0 && elapsed > 0 && !world.Player.InCreation
+                && cold.Medical is { } patient && cold.Race is { } race)
+                patient.Bandage(bandageRate * elapsed, false, race, out _);
             if (weightFactor < 1)
                 foreach (var piece in inventory.Items.Where(ArmorWeights.Equipped).Where(i => torso.SetPieces.Contains(i.Record)))
                 {
@@ -270,6 +275,7 @@ internal sealed class ArmorSystem(ArmorCatalog catalog, ItemFactory factory, Act
                 string label = module is null ? catalog.Text["inactive"] : m.SwitchedOff ? catalog.Text["off"] : !online ? catalog.Text["offline"]
                     : module.IsGenerator ? $"+{module.EnergyGeneration} {catalog.Text["energyUnit"]}"
                     : module.ReducesWeight ? $"-{module.Bonus:0.#}% {catalog.Text["weightShort"]}"
+                    : module.Bandages ? catalog.Text.Format("bandageRate", module.Bonus)
                     : module.Attribute == "Visor" ? $"+{module.Bonus:0.#} {catalog.Text["PerceptionShort"]}/{catalog.Text["CrossbowsShort"]}"
                     : $"+{ModuleAmount(stats, module):0.#} {catalog.Text[module.Stat + "Short"]}";
                 return new CellView(m.Item.BaseId, module?.Name ?? catalog.Text["unavailable"], module?.IconPath ?? "", m.Item.X, m.Item.Y,
@@ -285,6 +291,8 @@ internal sealed class ArmorSystem(ArmorCatalog catalog, ItemFactory factory, Act
                 .Select(p => new BonusView(catalog.Text[p.Key.ToString()], $"+{p.Value:0.#}")).ToList();
             if (weightFactor < 1)
                 bonuses.Add(new(catalog.Text["weightEffect"], $"-{(1 - weightFactor) * 100:0.##}%"));
+            if (bandageRate > 0)
+                bonuses.Add(new(catalog.Text["Bandage"], catalog.Text.Format("bandageRate", bandageRate)));
             if (generated > 0)
                 bonuses.Add(new(catalog.Text["generators"], $"+{generated} {catalog.Text["energyUnit"]}"));
             views[id] = new ArmorView(id, cold.Name, torso, grid.Revision, grid.KitGranted, installed, available, bonuses.ToArray(), catalog.Text[grid.Message],
