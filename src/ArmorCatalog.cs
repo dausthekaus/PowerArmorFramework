@@ -8,7 +8,7 @@ using Meitou.Data.Gameplay.Bodies;
 
 namespace PowerArmorFramework;
 
-internal sealed record ArmourDefinition(string Id, string Name, string? Torso = null, int GridWidth = 4,
+public sealed record ArmourDefinition(string Id, string Name, string? Torso = null, int GridWidth = 4,
     int GridHeight = 4, string[]? Pieces = null, string[]? CraftPieces = null,
     bool ExclusiveCrafting = false, Dictionary<string, float>? PieceWeightsKg = null, int EnergyCapacity = 5,
     int StrengthPercent = 0, Dictionary<string, int>? PieceEnergy = null);
@@ -20,7 +20,7 @@ internal sealed record TorsoDefinition(string Id, string Name, string Record, in
 
     internal bool Contains(StoredModule module) => Contains(module.Item.X, module.Item.Y, module.Width, module.Height);
 }
-internal sealed record ModuleDefinition(string Id, string Record, string Name, string Attribute, float Bonus,
+public sealed record ModuleDefinition(string Id, string Record, string Name, string Attribute, float Bonus,
     int Width, int Height, string Icon, int EnergyCost = 1, int EnergyGeneration = 0, int BonusPercent = 0)
 {
     internal bool IsGenerator => Attribute == "Generator";
@@ -115,7 +115,6 @@ internal sealed class ArmorCatalog(ArmorText text)
             catch (Exception e) when (e is IOException or JsonException or InvalidDataException or UnauthorizedAccessException)
             { log($"Rejected power armour pack {path}: {e.Message}"); }
         }
-        log($"Power armour registry: {result.Armours.Count} sets, {result.Modules.Count} modules.");
         return result;
     }
 
@@ -125,23 +124,24 @@ internal sealed class ArmorCatalog(ArmorText text)
             ?? throw new InvalidDataException("Empty powerarmor.json.");
         if (pack.FormatVersion != 1 || pack.Armours is null || pack.Modules is null)
             throw new InvalidDataException("Expected formatVersion 1, armours and modules arrays.");
+        string folder = Path.GetDirectoryName(Path.GetFullPath(path))!;
         if (framework)
         {
             // Install modules even when none of the supported armor mods are loaded.
             EnableTestKit = pack.EnableTestKit;
-            Register(pack with { Armours = [] }, path, data);
+            Register(pack with { Armours = [] }, folder, data);
             foreach (var armor in pack.Armours)
             {
                 if (armor?.Torso is { } torso && data.Find(torso) is null) continue;
-                try { Register(pack with { Armours = [armor!], Modules = [] }, path, data); }
+                try { Register(pack with { Armours = [armor!], Modules = [] }, folder, data); }
                 catch (InvalidDataException e) when (log is not null)
                 { log($"Skipping incompatible armor {armor?.Id}: {e.Message}"); }
             }
         }
-        else Register(pack, path, data);
+        else Register(pack, folder, data);
     }
 
-    private void Register(PackDefinition pack, string path, GameDatabase data)
+    internal void Register(PackDefinition pack, string folder, GameDatabase data)
     {
         var ids = Armours.Select(a => a.Id).Concat(Modules.Select(m => m.Id)).ToHashSet(StringComparer.Ordinal);
         var torsos = new Dictionary<string, TorsoDefinition>(StringComparer.Ordinal);
@@ -155,7 +155,7 @@ internal sealed class ArmorCatalog(ArmorText text)
                 || !ids.Add(armour.Id) || armour.GridWidth is < 1 or > MaxGridSize
                 || armour.GridHeight is < 1 or > MaxGridSize || armour.EnergyCapacity is < 0 or > 1000
                 || armour.StrengthPercent is < 0 or > 100)
-                throw new InvalidDataException("Invalid torso ID, name, strength percentage, energy capacity or grid dimensions.");
+                throw new InvalidDataException($"Invalid or repeated armour '{armour?.Id}' (torso '{armour?.Torso}'): check ID, name, strength, energy and grid dimensions.");
             string? record = armour.Torso;
             if (armour.Pieces is { } pieces)
             {
@@ -203,8 +203,11 @@ internal sealed class ArmorCatalog(ArmorText text)
         var added = new List<ModuleDefinition>();
         foreach (var module in pack.Modules)
         {
+            if (module is not null && !string.IsNullOrWhiteSpace(module.Record)
+                && (records.Contains(module.Record) || data.Find(module.Record) is not null || ArmorWorkbench.Reserved(module.Record)))
+                throw new InvalidDataException($"Module '{module.Id}' needs a new ITEM record, '{module.Record}' is already in use.");
             if (module is null || string.IsNullOrWhiteSpace(module.Id) || !ids.Add(module.Id)
-                || string.IsNullOrWhiteSpace(module.Record) || !records.Add(module.Record)
+                || string.IsNullOrWhiteSpace(module.Record)
                 || string.IsNullOrWhiteSpace(module.Name) || !float.IsFinite(module.Bonus) || module.BonusPercent is < 0 or > 100
                 || (module.IsGenerator
                     ? module.Bonus != 0 || module.BonusPercent != 0 || module.EnergyCost != 0 || module.EnergyGeneration is < 1 or > 1000
@@ -215,8 +218,9 @@ internal sealed class ArmorCatalog(ArmorText text)
                         || module.Bonus is <= 0 or > 100 || module.EnergyCost < (module.ReducesWeight ? 0 : 1) || module.EnergyCost > 1000 || module.EnergyGeneration != 0)
                 || module.Width is < 1 or > MaxModuleSize || module.Height is < 1 or > MaxModuleSize
                 || string.IsNullOrWhiteSpace(module.Icon) || Path.GetFileName(module.Icon) != module.Icon)
-                throw new InvalidDataException("Invalid or repeated module definition.");
-            string icon = Path.Combine(Path.GetDirectoryName(path)!, "icons", module.Icon);
+                throw new InvalidDataException($"Invalid or repeated module '{module?.Id}' ({module?.Record}): check ID, name, attribute '{module?.Attribute}', bonus, size, energy and icon.");
+            records.Add(module.Record);
+            string icon = Path.Combine(folder, "icons", module.Icon);
             if (!File.Exists(icon)) throw new InvalidDataException($"Missing module icon: {icon}.");
             added.Add(module with { Name = Text.Name(module), IconPath = Path.GetFullPath(icon) });
         }

@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <MeitouDirectory Condition="'$(MeitouDirectory)' == ''">$(HOME)/.local/share/Meitou/versions/0.31.1</MeitouDirectory>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../PowerArmorFramework.csproj" />
+    <Reference Include="Meitou.Simulation" HintPath="$(MeitouDirectory)/Meitou.Simulation.dll" Private="false" />
+    <Reference Include="Meitou.Data" HintPath="$(MeitouDirectory)/Meitou.Data.dll" Private="false" />
+    <Reference Include="MeitouClient" HintPath="$(MeitouDirectory)/MeitouClient.dll" Private="false" />
+  </ItemGroup>
+</Project>

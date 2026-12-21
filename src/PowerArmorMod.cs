@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+using Meitou.Data;
 using Meitou.Modding;
 using Meitou.Simulation;
 
@@ -6,16 +8,39 @@ namespace PowerArmorFramework;
 /// <summary>Registers item records before data caches, then simulation and native UI extensions.</summary>
 public sealed class PowerArmorMod : IMod, IModDataPhase
 {
-    public void EditData(ModDataContext context)
+    // Dependency assemblies are shared, but each load has a distinct database.
+    private static readonly ConditionalWeakTable<GameDatabase, List<(string Owner, string Folder, PackDefinition Pack)>> Pending = new();
+    private ArmorCatalog? _catalog;
+
+    public void EditData(ModDataContext context) => Pending.Add(context.Data, []);
+
+    /// <summary>Call from the dependent's EditData. References are resolved in PAF's EditLateData.</summary>
+    public static void Register(ModDataContext context, ArmourDefinition[]? armours = null, ModuleDefinition[]? modules = null)
     {
+        if (!Pending.TryGetValue(context.Data, out var queue))
+            throw new InvalidOperationException($"{context.Id}: call PowerArmorMod.Register during EditData after declaring power-armor-framework as a dependency.");
+        queue.Add((context.Id, context.Folder, new(1, armours ?? [], modules ?? [])));
+    }
+
+    public void EditLateData(ModDataContext context)
+    {
+        if (!Pending.TryGetValue(context.Data, out var queue))
+            throw new InvalidOperationException("PAF registration is closed for this database.");
+        Pending.Remove(context.Data);
         var catalog = ArmorCatalog.Load(context.Folder, context.Data, context.Log);
+        foreach (var (owner, folder, pack) in queue.OrderBy(p => p.Owner, StringComparer.Ordinal))
+        {
+            try { catalog.Register(pack, folder, context.Data); }
+            catch (InvalidDataException e) { context.LogError($"Rejected PAF registration from {owner}: {e.Message}"); }
+        }
         foreach (var record in ArmorWorkbench.Records(context.Data, catalog, context.Folder)) context.Apply(record);
+        _catalog = catalog;
         context.Log($"Power Armor Workbench: {catalog.CraftPieces.Count} armor recipes, {catalog.Modules.Count} modules, 4 components.");
     }
 
     public void Initialize(ModContext context)
     {
-        var catalog = ArmorCatalog.Load(context.Folder, context.Data, context.Log);
+        var catalog = _catalog ?? throw new InvalidOperationException("PAF data phase did not finish.");
         ArmorWeights.Install(context.Harmony, catalog);
         CraftIcons.Install(context.Harmony, context.Data, catalog);
         var presenter = new ArmorPresenter(context.Enqueue, () => context.Tick);

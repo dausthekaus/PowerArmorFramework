@@ -7,16 +7,58 @@ using Meitou.Data;
 using Meitou.Data.Fcs;
 using Meitou.Modding;
 using Meitou.Simulation;
+using Meitou.Simulation.Bodies;
+using Meitou.Simulation.Saving;
+using Meitou.Simulation.Items;
 using Meitou.Simulation.Population;
 
 // A separate executable deliberately has no compile-time reference to the mod assembly:
 // otherwise .NET's trusted-platform assembly list makes the loader treat it as a host assembly.
 string package = Path.GetFullPath(args[0]);
 var order = LoadOrder.BaseGame(GameInstall.Open(args[1]));
+var info = new ModInfo("PowerArmorFramework", Path.Combine(package, "PowerArmorFramework.mod"), ModSource.Local);
+order.Entries.Add(new LoadOrderEntry(info.Name + ".mod", info.Path));
+if (args.Length == 4)
+{
+    var enabled = new List<ModInfo> { info };
+    foreach (var name in args.Skip(2))
+    {
+        string file = Path.Combine(args[1], "mods", name, name + ".mod");
+        enabled.Add(new ModInfo(name, file, ModSource.Local));
+        order.Entries.Add(new LoadOrderEntry(name + ".mod", file));
+    }
+    var testHost = ModHost.Prepare(enabled);
+    var merged = GameDatabase.Load(order, d => testHost.EditData(d, enabled.Select(i => i.Name).ToHashSet()));
+    var recipes = MachineData.From(merged, merged.Find("200-PowerArmorFramework.mod")!)!.Craft!.Options;
+    if (recipes.Count != 21 || recipes.Select(o => o.Item).Distinct().Count() != 21
+        || !new[] { "1-Suit.mod", "1-Booster.mod", "2-Booster.mod" }.All(id => recipes.Any(o => o.Item == id)))
+        throw new Exception("Expected one recipe each for the API suit, API module and JSON module.");
+    var population = PopulationData.Create(merged, []);
+    testHost.Start(new ModHostOptions(enabled, merged, population, () => null));
+    if (testHost.Mods.Count != 3 || testHost.Notices.Count != 0) throw new Exception("Addon startup failed");
+    var sim = testHost.Simulation!.Systems.Single().Create(new SystemBuildContext(population, []))!;
+    using var world = new World(new WorldSettings { Seed = 123, PublishSnapshots = false }, new OpenGroundWalkability((_, _) => 0), [sim]);
+    var inv = new Inventory();
+    var suit = population.Items.Create("1-Suit.mod")!;
+    suit.Section = suit.EquipmentSection;
+    inv.Items.Add(suit);
+    var stats = new CharacterStats();
+    stats[Meitou.Data.Gameplay.Bodies.StatsEnumerated.Strength] = 20;
+    var hero = world.Characters.Spawn(new CharacterHot { Health = 100 },
+        new CharacterCold { IsPlayer = true, Inventory = inv, Stats = stats }, 0);
+    // Version 1 layout with an original Strength module plus an independent provider's module.
+    const string saved = """{"FormatVersion":1,"Modules":[{"Item":{"BaseId":"100-PowerArmorFramework.mod","Section":"main","Quantity":1},"Width":2,"Height":2},{"Item":{"BaseId":"1-Booster.mod","X":2,"Section":"main","Quantity":1},"Width":2,"Height":2}]}""";
+    world.SaveFields.SetString(hero, CharacterSaveRecord.Stats, "power-armor-framework.grid.v1", saved);
+    ((IWorldReady)sim).Ready(world, true);
+    if (stats.Strength != 38 || world.SaveFields.String(hero, CharacterSaveRecord.Stats, "power-armor-framework.grid.v1") != saved)
+        throw new Exception($"Expected both restored bonuses (+11 and +7), got {stats.Strength}");
+    Console.WriteLine($"PASS {args[2]} then {args[3]}: unique recipes, cross-pack bonuses and unchanged v1 save");
+    return;
+}
 if (args.Length > 2) order.Entries.Add(new LoadOrderEntry("Dorulak.mod", Path.GetFullPath(args[2])));
-var db = GameDatabase.Load(order);
+
 string[] pieces = ["10-Dorulak.mod", "16-Dorulak.mod", "19-Dorulak.mod", "21-Dorulak.mod"];
-void CheckBase(string mode)
+void CheckBase(GameDatabase db, string mode)
 {
     if (args.Length == 2) return;
     if (pieces.Sum(id => db.Find(id)!.GetInt("combat def bonus")) != 12
@@ -28,14 +70,16 @@ void CheckBase(string mode)
         throw new Exception($"Unexpected Dorulak base attributes ({mode}).");
     Console.WriteLine($"OK Dorulak {mode} has +12 defense and fist protection without passive boosts");
 }
-CheckBase("standalone");
-var info = new ModInfo("PowerArmorFramework", Path.Combine(package, "PowerArmorFramework.mod"), ModSource.Local);
 var host = ModHost.Prepare([info]);
 var scan = typeof(IMod).Assembly.GetType("Meitou.Modding.ModDataScan", true)!
     .GetMethod("HasDataPhase", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)!;
 if (scan.Invoke(null, [info]) is not true) throw new Exception("Engine metadata scan did not detect the packaged data phase.");
-host.EditData(db, new HashSet<string> { info.Name });
-CheckBase("with framework");
+var db = GameDatabase.Load(order, merged =>
+{
+    CheckBase(merged, "standalone");
+    host.EditData(merged, new HashSet<string> { info.Name });
+});
+CheckBase(db, "with framework");
 using var json = JsonDocument.Parse(File.ReadAllText(Path.Combine(package, "powerarmor.json")));
 var assets = new AssetLocator(GameInstall.Open(args[1]));
 var icons = new ItemIcons(db, path => assets.FindInGroup(path, "Icons"), new ItemIconCache([]));

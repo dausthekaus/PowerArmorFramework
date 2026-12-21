@@ -50,11 +50,35 @@ try:
         shutil.copy2(dorulak, armor)
         subprocess.run([dotnet, str(repo/"checks/loader/bin/Release/net11.0/Loader.dll"), str(package),
                         str(root), str(armor/"Dorulak.mod")], env=dict(env, KENSHI_PATH=str(root)), check=True)
+        addon = repo/"checks/addon"
+        subprocess.run([dotnet, "build", str(addon/"Addon.csproj"), "-c", "Release", "-v:q",
+                        f"-p:MeitouDirectory={meitou}"], env=env, check=True)
+        for name in ("Suit", "Booster"):
+            folder = root/"mods"/name
+            folder.mkdir()
+            shutil.copy2(package/"PowerArmorFramework.mod", folder/(name+".mod"))
+            shutil.copy2(addon/"bin/Release/net11.0/Addon.dll", folder)
+            (folder/"meitou.json").write_text(json.dumps(dict(id="test."+name.lower(), apiVersion=2,
+                assemblies=["Addon.dll"], entry=name, dependencies=["power-armor-framework"])))
+        booster = root/"mods/Booster"
+        (booster/"icons").mkdir()
+        shutil.copy2(package/"icons/strength.png", booster/"icons/test.png")
+        (booster/"powerarmor.json").write_text(json.dumps(dict(formatVersion=1, armours=[], modules=[
+            dict(id="test.json", record="2-Booster.mod", name="JSON", attribute="Strength", bonus=1,
+                 width=1, height=1, icon="test.png")])))
+        for names in (["Suit", "Booster"], ["Booster", "Suit"]):
+            run = subprocess.run([dotnet, str(repo/"checks/loader/bin/Release/net11.0/Loader.dll"),
+                                  str(package), str(root), *names], env=dict(env, KENSHI_PATH=str(root)),
+                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+            print(run.stdout)
+            run.check_returncode()
+            if not all(word in run.stdout for word in ("test.booster", "missing-torso", "already in use")):
+                raise AssertionError("Missing registration diagnostics")
     report = repo/"artifacts/checks.json"
     checked = json.loads(report.read_text())
     checked["dorulakSha256"] = hashlib.sha256(dorulak.read_bytes()).hexdigest()
     checked["isolatedLoaderChecked"] = True
-    checked["checks"] += 9
+    checked["checks"] += 11
     report.write_text(json.dumps(checked, indent=2)+"\n")
     print(f"PASS {checked['checks']} total checks; package ready for deployment.")
 except BaseException:

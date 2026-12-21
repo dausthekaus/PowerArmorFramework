@@ -1,4 +1,4 @@
-# Power Armor Framework 0.17.0
+# Power Armor Framework 0.18.0
 
 A power armor upgrade system for **Meitou 0.31.1 or later**. The manifest sets a minimum version only. Future client updates may still require compatibility fixes. Each character has one persistent module grid. The equipped power armor torso sets the grid size and base power. The separate Dorulak download includes the original heavy suit, the lighter C1 and Series T Infantry. All three suits also work without the framework.
 
@@ -154,9 +154,42 @@ Each Silent Servos module adds a processor and two servomotors to your productio
 
 The free kit is off by default. For local testing, set `"enableTestKit": true` in the framework's own `powerarmor.json` and restart Meitou. **Claim test kit** grants one of each registered module once per character. Other mod packs cannot enable this option. Switching it off keeps previously claimed items.
 
+## Register content from another mod
+
+Existing `powerarmor.json` files still work. A data-only mod can ship that file alongside its own `.mod` without compiling any C#. For a code mod, reference the installed `PowerArmorFramework.dll` with `Private="false"` and declare the dependency in your API 2 manifest. Do not bundle a private copy of PAF.
+
+```json
+"dependencies": [{ "id": "power-armor-framework", "version": ">=0.18.0" }]
+```
+
+Implement `IModDataPhase` on your mod entry alongside `IMod`. Call the public API from `EditData` after PAF. Either argument can be omitted when supplying only suits or only modules.
+
+```csharp
+using Meitou.Modding;
+using PowerArmorFramework;
+
+public sealed class ExampleMod : IMod, IModDataPhase
+{
+    public void EditData(ModDataContext context)
+    {
+        PowerArmorMod.Register(context,
+            armours: [new("example.suit", "Example Suit", "10-Example.mod",
+                          CraftPieces: ["10-Example.mod"])],
+            modules: [new("example.boost", "11-Example.mod", "Boost",
+                          "Strength", 5, 2, 2, "boost.png", EnergyCost: 2)]);
+    }
+
+    public void Initialize(ModContext context) { }
+}
+```
+
+The torso must exist in the merged data or be created during an ordinary `EditData` pass. PAF creates the module ITEM itself and loads `icons/boost.png` from the calling mod. Submit each definition once, through either JSON or code. Every compatible torso can use modules from any pack, subject to the usual space and power limits.
+
+PAF collects registrations per database, then runs discovery, validation and recipe generation once in `EditLateData`, after all ordinary data passes. Changes made later by other late passes are outside this window. Registration during `Initialize` is too late. Each invalid call or external JSON file is rejected as a unit and logged with its source. Keep IDs unique across providers. The built-in definitions load first, followed by JSON packs in data file order and API calls sorted by mod ID.
+
 ## Add a power armor set
 
-To support an existing standalone mod, add its torso definition to the `armours` array in **PowerArmorFramework/powerarmor.json**. Use the body ARMOUR record ID. PAF skips entries for absent suits. Leave the standalone mod untouched. An independent third-party integration can also ship the following optional file as `powerarmor.json` next to its own mod file.
+Ship the following optional `powerarmor.json` next to your own mod file. Use the body ARMOUR record ID. A separate integration mod can also target an existing suit without editing its original files.
 
 ```json
 {
@@ -203,7 +236,7 @@ python3 scripts/package.py
 python3 scripts/deploy.py
 ```
 
-Integration tests use the original Dorulak 2.4 as a fixture. Set `DORULAK_MOD` to its absolute .mod path if needed. The loader also tests PAF without any armor installed. Deployment only updates PAF.
+Integration tests use the original Dorulak 2.4 as a fixture. Set `DORULAK_MOD` to its absolute .mod path if needed. The loader also tests PAF alone, PAF before Dorulak, and two dependent providers in both orders with a version 1 saved grid. Deployment only updates PAF.
 
 The game assets in `workbench/` are ready to use. The Blender scripts generate `art/Power Armor Workbench.blend`, `art/Power Armor Components.blend` and `art/Power Armor Module.blend` with editable meshes and a packed texture. To regenerate the design, use `python3 art/atlas.py` with NumPy, Pillow and Source Code Pro on Fedora, then `blender -b -noaudio --python-exit-code 1 --python art/station.py` with Kenshi IO Tools enabled. Run the same Blender command with `art/components.py` to rebuild the four part meshes and their inventory icons. Run `python3 scripts/build_icons.py --storage` to rebuild the labelled crates, module chest, collision shapes, shared atlas and editable `art/Power Armor Storage.blend`. Run `python3 scripts/build_icons.py` to export the shared module case and render the first eleven inventory icons. Run the Blender command with `art/silent.py` for the twelfth. Regeneration replaces the corresponding editable file and preview. Save manual edits separately.
 

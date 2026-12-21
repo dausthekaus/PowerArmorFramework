@@ -21,6 +21,10 @@ internal static class ArmorWorkbench
         Material = "205-PowerArmorFramework.mod",
         Animation = "43871-rebirth.mod";
 
+    // Reject conflicting module IDs before they can invalidate the whole workbench batch.
+    internal static bool Reserved(string id) => id.EndsWith("-PowerArmorFramework.mod", StringComparison.Ordinal)
+        && int.TryParse(id.AsSpan(0, id.IndexOf('-')), out int number) && number is >= 200 and <= 207 or >= 210 and <= 221;
+
     // Assemble and validate the whole batch before queuing any records in the data phase.
     internal static IReadOnlyList<FcsRecord> Records(GameDatabase db, ArmorCatalog catalog, string folder)
     {
