@@ -12,6 +12,7 @@ internal static class ArmorWorkbench
     internal const string ProcessorBin = "210-PowerArmorFramework.mod", ServoBin = "211-PowerArmorFramework.mod",
         FrameBin = "212-PowerArmorFramework.mod", PlateBin = "213-PowerArmorFramework.mod",
         ModuleChest = "214-PowerArmorFramework.mod";
+    internal const string PackBin = "222-PowerArmorFramework.mod";
     internal const string StorageMaterial = "215-PowerArmorFramework.mod";
     internal const string WorkbenchTech = "221-PowerArmorFramework.mod", AiCore = "43392-changes_otto.mod";
     internal const string PlateTech = "2297-gamedata.base", Iron = "42159-gamedata.base",
@@ -23,7 +24,7 @@ internal static class ArmorWorkbench
 
     // Reject conflicting module IDs before they can invalidate the whole workbench batch.
     internal static bool Reserved(string id) => id.EndsWith("-PowerArmorFramework.mod", StringComparison.Ordinal)
-        && int.TryParse(id.AsSpan(0, id.IndexOf('-')), out int number) && number is >= 200 and <= 207 or >= 210 and <= 221;
+        && int.TryParse(id.AsSpan(0, id.IndexOf('-')), out int number) && number is >= 200 and <= 207 or >= 210 and <= 223;
 
     // Assemble and validate the whole batch before queuing any records in the data phase.
     internal static IReadOnlyList<FcsRecord> Records(GameDatabase db, ArmorCatalog catalog, string folder)
@@ -79,6 +80,8 @@ internal static class ArmorWorkbench
         // Native armor recipes scale both inputs with coverage. Ten units fit a full Dorulak run.
         function.References["consumes"] = [new(Frame, 10, 100, 0), new(Plating, 10, 100, 0)];
         function.References["armour crafts"] = catalog.CraftPieces.Select(id => Link(id)).ToList();
+        var packs = catalog.BackpackCrafts.Order(StringComparer.Ordinal).ToArray();
+        if (packs.Length > 0) function.References["backpack crafts"] = packs.Select(id => Link(id)).ToList();
         // Leave the existing storage unlocks available to workshops in older saves.
         var storageTech = new FcsRecord { StringId = PlateTech, RecordType = tech.Type, Name = tech.Name, Flags = 1 };
         storageTech.References["enable buildings"] = [];
@@ -157,13 +160,15 @@ internal static class ArmorWorkbench
         if (catalog.ExclusivePieces.Count != 0)
             foreach (var station in db.OfType(FcsRecordType.BuildingFunctionality))
             {
-                var removed = station.GetReferences("armour crafts")
-                    .Where(r => catalog.ExclusivePieces.Contains(r.TargetStringId))
-                    .Select(r => FcsReference.Removed(r.TargetStringId)).ToList();
-                if (removed.Count == 0) continue;
                 var edit = new FcsRecord { StringId = station.StringId, Name = station.BaseName, RecordType = station.Type, Flags = 1 };
-                edit.References["armour crafts"] = removed;
-                records.Add(edit);
+                foreach (var list in new[] { "armour crafts", "backpack crafts" })
+                {
+                    var removed = station.GetReferences(list)
+                        .Where(r => catalog.ExclusivePieces.Contains(r.TargetStringId))
+                        .Select(r => FcsReference.Removed(r.TargetStringId)).ToList();
+                    if (removed.Count > 0) edit.References[list] = removed;
+                }
+                if (edit.References.Count > 0) records.Add(edit);
             }
         foreach (var (piece, kg) in catalog.PieceWeightsKg)
         {
@@ -208,6 +213,13 @@ internal static class ArmorWorkbench
             box.Floats["building height"] = modules ? 6.54f : 9.22f;
             box.Ints["storage size width"] = box.Ints["storage size height"] = modules ? 9 : 2;
             box.Floats["stackable bonus mult"] = modules ? 1 : 100;
+            if (id == PackBin)
+            {
+                box.Ints["itemtype limit"] = (int)FcsRecordType.Container;
+                box.Ints["storage size width"] = 20;
+                box.Ints["storage size height"] = 12;
+                box.Floats["stackable bonus mult"] = 1;
+            }
             box.References["parts"] = [new(body.StringId, 0, 100, 0)];
             box.References["construction"] = [Link(Iron, 1)];
             box.References["functionality"] = [Link(Require("1518-gamedata.base", FcsRecordType.BuildingFunctionality).StringId)];
@@ -220,6 +232,7 @@ internal static class ArmorWorkbench
         Storage(ServoBin, "servoBin", 217, "ServoBin", Servo);
         Storage(FrameBin, "frameBin", 218, "FrameBin", Frame);
         Storage(PlateBin, "plateBin", 219, "PlateBin", Plating);
+        if (packs.Length > 0) Storage(PackBin, "packBin", 223, "PackBin", packs);
         // An empty filter means unrestricted storage. Never register an unfiltered module chest.
         if (catalog.Modules.Count > 0)
             Storage(ModuleChest, "moduleChest", 220, "ModuleChest", catalog.Modules.Select(m => m.Record).ToArray());

@@ -61,7 +61,7 @@ internal sealed class ArmorSystem(ArmorCatalog catalog, ItemFactory factory, Act
         if (world.Player.InCreation || !world.Characters.TryResolveNext(command.Character, out int slot)
             || world.Characters.Cold(slot) is not { IsPlayer: true, Inventory: { } inventory } cold
             || cold.Medical?.Dead == true || Grid(world, command.Character) is not { } grid) return;
-        var torso = EquippedTorso(inventory) ?? NoTorso;
+        var torso = catalog.EquippedTorso(inventory) ?? NoTorso;
         if ((torso == NoTorso && command.Action != ModuleAction.Remove) || command.Torso != torso.Record
             || command.Revision != grid.Revision)
         {
@@ -225,12 +225,6 @@ internal sealed class ArmorSystem(ArmorCatalog catalog, ItemFactory factory, Act
     private static IEnumerable<ItemInstance> AvailableItems(Inventory inventory) =>
         inventory.Items.Where(i => i.Section == "main").Concat(inventory.Backpack?.Contents?.Items ?? []);
 
-    private TorsoDefinition? EquippedTorso(Inventory inventory)
-    {
-        var item = inventory.Items.FirstOrDefault(i => i.Section == "armour" && i.EquipmentSection == "armour");
-        return item is { Quantity: > 0 } ? catalog.Torso(item.Record) : null;
-    }
-
     // Always use the trained value. Neither the cuirass nor another module can amplify this percentage.
     private static float Percent(CharacterStats? stats, StatsEnumerated stat, int percent) =>
         Math.Max(0, stats?.Stored(stat) ?? 0) * percent / 100f;
@@ -255,7 +249,7 @@ internal sealed class ArmorSystem(ArmorCatalog catalog, ItemFactory factory, Act
             if (!cold.IsPlayer || cold.Medical?.Dead == true || cold.Inventory is not { } inventory
                 || Grid(world, id) is not { } grid)
             { stats?.Modifiers.RemoveAll(ModifierKey); continue; }
-            if (EquippedTorso(inventory) is not { } torso)
+            if (catalog.EquippedTorso(inventory) is not { } torso)
             {
                 stats?.Modifiers.RemoveAll(ModifierKey);
                 Detach(world, id, inventory, grid);
@@ -331,6 +325,9 @@ internal sealed class ArmorSystem(ArmorCatalog catalog, ItemFactory factory, Act
                 bonuses.Add(new(catalog.Text["Bandage"], catalog.Text.Format("bandageRate", bandageRate)));
             if (generated > 0)
                 bonuses.Add(new(catalog.Text["generators"], $"+{generated} {catalog.Text["energyUnit"]}"));
+            var protection = ArmorProtection.Evaluate(inventory, torso);
+            if (ArmorProtection.StaggerEnabled) bonuses.Add(new(catalog.Text["staggerResist"], $"{protection.Percent}%"));
+            if (ArmorProtection.WaterEnabled && protection.Sealed) bonuses.Add(new(catalog.Text["acidWater"], "100%"));
             views[id] = new ArmorView(id, cold.Name, torso, grid.Revision, grid.KitGranted, installed, available, bonuses.ToArray(), catalog.Text[grid.Message],
                 power.Used, power.Capacity, power.Demand);
         }

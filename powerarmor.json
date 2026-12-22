@@ -58,6 +58,7 @@
     },
     {
       "id": "dorulak_infantry",
+      "backpackCrafts": ["49-Dorulak.mod", "50-Dorulak.mod"],
       "name": "Dorulak Infantry",
       "torso": "36-Dorulak.mod",
       "gridWidth": 5,
@@ -81,6 +82,33 @@
         "37-Dorulak.mod",
         "38-Dorulak.mod",
         "39-Dorulak.mod"
+      ]
+    },
+    {
+      "id": "dhn_y",
+      "name": "DHN-Y Recon",
+      "torso": "51-Dorulak.mod",
+      "gridWidth": 5,
+      "gridHeight": 4,
+      "energyCapacity": 2,
+      "pieceEnergy": {
+        "52-Dorulak.mod": 1,
+        "53-Dorulak.mod": 1,
+        "54-Dorulak.mod": 1
+      },
+      "strengthPercent": 10,
+      "exclusiveCrafting": true,
+      "pieceWeightsKg": {
+        "51-Dorulak.mod": 9,
+        "52-Dorulak.mod": 6,
+        "53-Dorulak.mod": 3,
+        "54-Dorulak.mod": 2
+      },
+      "craftPieces": [
+        "51-Dorulak.mod",
+        "52-Dorulak.mod",
+        "53-Dorulak.mod",
+        "54-Dorulak.mod"
       ]
     }
   ],

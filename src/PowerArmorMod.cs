@@ -35,7 +35,7 @@ public sealed class PowerArmorMod : IMod, IModDataPhase
         }
         foreach (var record in ArmorWorkbench.Records(context.Data, catalog, context.Folder)) context.Apply(record);
         _catalog = catalog;
-        context.Log($"Power Armor Workbench: {catalog.CraftPieces.Count} armor recipes, {catalog.Modules.Count} modules, 4 components.");
+        context.Log($"Power Armor Workbench: {catalog.CraftPieces.Count} armor recipes, {catalog.BackpackCrafts.Count} backpacks, {catalog.Modules.Count} modules, 4 components.");
     }
 
     public void Initialize(ModContext context)
@@ -43,6 +43,8 @@ public sealed class PowerArmorMod : IMod, IModDataPhase
         var catalog = _catalog ?? throw new InvalidOperationException("PAF data phase did not finish.");
         if (catalog.Modules.Any(m => m.Attribute == "Lockpicking")) LockpickSpeed.Install(context.Harmony, context.LogError);
         ArmorWeights.Install(context.Harmony, catalog);
+        ArmorProtection.Install(context.Harmony, catalog, context.LogError);
+        if (catalog.BackpackCrafts.Count > 0) PackHauling.Install(context.Harmony, context.LogError);
         CraftIcons.Install(context.Harmony, context.Data, catalog);
         var presenter = new ArmorPresenter(context.Enqueue, () => context.Tick);
         var ui = new ArmorUi(presenter, catalog, catalog.EnableTestKit);

@@ -1,3 +1,4 @@
+using Meitou.Simulation.Items;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Meitou.Content;
@@ -11,7 +12,10 @@ namespace PowerArmorFramework;
 public sealed record ArmourDefinition(string Id, string Name, string? Torso = null, int GridWidth = 4,
     int GridHeight = 4, string[]? Pieces = null, string[]? CraftPieces = null,
     bool ExclusiveCrafting = false, Dictionary<string, float>? PieceWeightsKg = null, int EnergyCapacity = 5,
-    int StrengthPercent = 0, Dictionary<string, int>? PieceEnergy = null);
+    int StrengthPercent = 0, Dictionary<string, int>? PieceEnergy = null)
+{
+    public string[]? BackpackCrafts { get; init; }
+}
 internal sealed record TorsoDefinition(string Id, string Name, string Record, int Width, int Height, int EnergyCapacity, int StrengthPercent,
     IReadOnlyDictionary<string, int> PieceEnergy, IReadOnlySet<string> SetPieces)
 {
@@ -90,6 +94,7 @@ internal sealed class ArmorCatalog(ArmorText text)
         IncludeFields = true
     };
     internal List<TorsoDefinition> Armours { get; } = [];
+    internal HashSet<string> BackpackCrafts { get; } = new(StringComparer.Ordinal);
     internal List<string> CraftPieces { get; } = [];
     internal HashSet<string> ExclusivePieces { get; } = new(StringComparer.Ordinal);
     internal Dictionary<string, float> PieceWeightsKg { get; } = new(StringComparer.Ordinal);
@@ -97,6 +102,12 @@ internal sealed class ArmorCatalog(ArmorText text)
     private readonly Dictionary<string, TorsoDefinition> _torsos = new(StringComparer.Ordinal);
 
     internal ModuleDefinition? Module(string record) => Modules.Find(m => m.Record == record);
+
+    internal TorsoDefinition? EquippedTorso(Inventory inventory)
+    {
+        var item = inventory.Items.FirstOrDefault(i => i.Section == "armour" && i.EquipmentSection == "armour");
+        return item is { Quantity: > 0 } ? Torso(item.Record) : null;
+    }
 
     internal TorsoDefinition? Torso(string record) => _torsos.GetValueOrDefault(record);
 
@@ -147,6 +158,7 @@ internal sealed class ArmorCatalog(ArmorText text)
     {
         var ids = Armours.Select(a => a.Id).Concat(Modules.Select(m => m.Id)).ToHashSet(StringComparer.Ordinal);
         var torsos = new Dictionary<string, TorsoDefinition>(StringComparer.Ordinal);
+        var packs = new HashSet<string>(StringComparer.Ordinal);
         var craft = new List<string>();
         var exclusive = new HashSet<string>(StringComparer.Ordinal);
         var weights = new Dictionary<string, float>(StringComparer.Ordinal);
@@ -194,6 +206,15 @@ internal sealed class ArmorCatalog(ArmorText text)
                     if (!CraftPieces.Contains(piece) && !craft.Contains(piece)) craft.Add(piece);
                 }
             }
+            // Optional accessories may be absent in older releases of the same set.
+            foreach (string id in armour.BackpackCrafts ?? [])
+            {
+                if (string.IsNullOrWhiteSpace(id)) throw new InvalidDataException("Empty backpack record ID.");
+                if (data.Find(id) is not { } packItem) continue;
+                if (packItem.Type != FcsRecordType.Container) throw new InvalidDataException($"Not a backpack: {id}.");
+                packs.Add(id);
+                if (armour.ExclusiveCrafting) exclusive.Add(id);
+            }
             if (armour.PieceWeightsKg is { } overrides)
                 foreach (var (id, kg) in overrides)
                 {
@@ -226,6 +247,7 @@ internal sealed class ArmorCatalog(ArmorText text)
             if (!File.Exists(icon)) throw new InvalidDataException($"Missing module icon: {icon}.");
             added.Add(module with { Name = Text.Name(module), IconPath = Path.GetFullPath(icon) });
         }
+        BackpackCrafts.UnionWith(packs);
         CraftPieces.AddRange(craft);
         ExclusivePieces.UnionWith(exclusive);
         foreach (var entry in weights) PieceWeightsKg.Add(entry.Key, entry.Value);

@@ -69,6 +69,8 @@
   "Lockpicking": "Lockpicking",
   "LockpickingShort": "LCK",
   "pickSpeed": "Picking speed",
+  "staggerResist": "Stagger resist",
+  "acidWater": "Acid water",
   "pickHint": "+{0} Lockpicking, +{1}% picking speed",
   "Assassination": "Assassination",
   "AssassinationShort": "ASN",
@@ -139,6 +141,8 @@
   "frameBinDescription": "Holds up to 100 Powered Frames. Assign a hauling job here to collect finished parts from the Power Armor Workbench.",
   "plateBin": "Storage: Reinforced Plates",
   "plateBinDescription": "Holds up to 100 Reinforced Plates. Assign a hauling job here to collect finished parts from the Power Armor Workbench.",
+  "packBin": "Storage: Power Armor Backpacks",
+  "packBinDescription": "A 20 × 12 crate for finished packs. Assign a hauling job to collect them from the Power Armor Workbench.",
   "moduleChest": "Storage: Power Armor Modules",
   "moduleChestDescription": "A compact 9 × 9 chest for power armor modules. Assign a hauling job here to collect finished upgrades from the Power Armor Workbench."
 }

@@ -1,13 +1,13 @@
-# Power Armor Framework 0.18.1
+# Power Armor Framework 0.21.0
 
-A power armor upgrade system for **Meitou 0.31.1 or later**. The manifest sets a minimum version only. Future client updates may still require compatibility fixes. Each character has one persistent module grid. The equipped power armor torso sets the grid size and base power. The separate Dorulak download includes the original heavy suit, the lighter C1 and Series T Infantry. All three suits also work without the framework.
+A power armor upgrade system for **Meitou 0.31.1 or later**. The manifest sets a minimum version only. Future client updates may still require compatibility fixes. Each character has one persistent module grid. The equipped power armor torso sets the grid size and base power. The separate Dorulak download includes the original heavy suit, C1, Series T Infantry and DHN-Y Recon. All four suits also work without the framework.
 
 ## Install the public beta
 
 Download the ZIP files from [GitHub Releases](https://github.com/dausthekaus/PowerArmorFramework/releases). The automatic source archives are for developers.
 
-- **PowerArmorFramework** includes the compiled mod, workbench, five storage containers, components and sixteen modules including Silent Servos, Stealth Girl and Lazarus. A compatible torso is required to activate the grid.
-- **Dorulak-C1** includes all three standalone suits. PAF detects their torso records automatically. Silent Servos retains its original item ID for existing saves.
+- **PowerArmorFramework** includes the compiled mod, workbench, five standard storage containers and an optional pack crate, components and sixteen modules including Silent Servos, Stealth Girl and Lazarus. A compatible torso is required to activate the grid.
+- **Dorulak-C1** includes all four standalone suits. PAF detects their torso records automatically. Silent Servos retains its original item ID for existing saves.
 
 Close Meitou and back up existing saves and customized mod folders. Extract each ZIP into the Kenshi `mods` directory. Check that the files are at `mods/PowerArmorFramework/PowerArmorFramework.mod` and `mods/Dorulak/Dorulak.mod`, with `powerarmor.json` only in PowerArmorFramework. Enable the mods you want in the launcher. For a first test with both, follow the steps below.
 
@@ -24,19 +24,19 @@ Close Meitou and back up existing saves and customized mod folders. Extract each
 
 The workbench lists the effect, power and grid size in the recipe and queue details. Hover over a module stat for its description. The inventory item also shows the description. Percentage bonuses use the trained attribute.
 
-The original Dorulak Cuirass opens a 6×6 grid. C1 opens a 6×5 grid and Infantry opens a 5×5 grid. Helmets, boots, pants and items in a bag never unlock it. **MODULES** belongs to the character. Losing or removing the powered torso returns installed modules to that character's inventory or backpack. If they do not fit, they stay inactive in **MODULE RECOVERY**. Free up space and click **Recover** for each copy. Equipping a new torso does not reactivate pending returns. A direct swap between supported torsos without an unequipped step preserves positions. A power shortage alone never ejects a module. The grid closes with the inventory or when the inventory owner changes.
+The original Dorulak Cuirass opens a 6×6 grid. C1 opens a 6×5 grid while Infantry opens a 5×5 grid and DHN-Y opens a 5×4 grid. Helmets, boots, pants and items in a bag never unlock it. **MODULES** belongs to the character. Losing or removing the powered torso returns installed modules to that character's inventory or backpack. If they do not fit, they stay inactive in **MODULE RECOVERY**. Free up space and click **Recover** for each copy. Equipping a new torso does not reactivate pending returns. A direct swap between supported torsos without an unequipped step preserves positions. A power shortage alone never ejects a module. The grid closes with the inventory or when the inventory owner changes.
 
 ### Dorulak suits
 
-Choose **Dorulak Field Test** for one C1 leader and three Infantry soldiers. Choose **Wanderer Dorulak C1** for a new game with all four pieces equipped. For an existing character, research **Dorulak Power Armour** and craft the C1 pieces. All three suits use the same research. The C1 mantle is a separate belt. Choose **Wanderer Dorulak Infantry** to try Series T. Its torso supplies 3 power and each matching piece supplies 1. The footwear adapts to the character model.
+Choose **Dorulak Field Test** for one C1 leader and three Infantry soldiers. Choose **Wanderer Dorulak C1** for a new game with all four pieces equipped. For an existing character, research **Dorulak Power Armour** and craft the C1 pieces. All four suits use the same research. The C1 mantle is a separate belt. Choose **Wanderer Dorulak Infantry** to try Series T. Its torso supplies 3 power and each matching piece supplies 1. Choose **Wanderer DHN-Y** for the lighter scout suit. Its cuirass supplies 2 power and the three matching pieces add 1 each. The open respirator uses the head slot. The footwear adapts to the character model.
 
-| Full set with the framework | Original | C1 | Infantry |
-| --- | --- | --- | --- |
-| Module grid | 6×6 | 6×5 | 5×5 |
-| Weight | 72 kg | 36 kg | 48 kg |
-| Melee defense | +12 | +6 | +8 |
-| Cuirass Strength assist | +40% | +20% | +30% |
-| Power with matching pieces | 8 | 8 | 6 |
+| Full set with the framework | Original | C1 | Infantry | DHN-Y |
+| --- | --- | --- | --- | --- |
+| Module grid | 6×6 | 6×5 | 5×5 | 5×4 |
+| Weight | 72 kg | 36 kg | 48 kg | 20 kg |
+| Melee defense | +12 | +6 | +8 | +2 |
+| Cuirass Strength assist | +40% | +20% | +30% | +10% |
+| Power with matching pieces | 8 | 8 | 6 | 5 |
 
 C1 trades protection for mobility and quieter movement. The torso and legs are medium armor, while the helmet and footwear are light. The new flexible lining covers the neck, waist, arms, hips and knees during movement. Unusual body proportions may still clip.
 
@@ -53,6 +53,8 @@ With the framework active, the full Dorulak set weighs **72 kg** at all quality 
 A smaller torso activates only modules that fit entirely within its grid. Click **Recover** to move an out-of-bounds module back into your inventory or equip a larger torso to use it again. A full inventory leaves the stored module intact. Recover a partly overlapping module before reusing its cells.
 
 ## Suit power
+
+Player characters gain 20% stagger resistance from a registered cuirass, plus 20 percentage points for matching greaves and 10 each for matching boots and helmet. All four pieces grant 60% and prevent swimming damage in acidic water. These passive effects require no module power. Hits still deal damage. Acid rain and acidic ground keep their normal rules.
 
 Each original or C1 cuirass supplies **4 power**. Matching Greaves add **2**, Boots add **1** and the Helmet adds **1** for **8 power** with all four pieces equipped. Carried spares supply no power. Each generator adds **6** while its entire footprint fits. The meter shows power used and the current limit. All sixteen modules share a physical case. Letters, symbols and color bands distinguish the inventory icons.
 
@@ -101,8 +103,13 @@ Under **Smithing**, complete **Plate Armour Crafting**, then research **Power Ar
 
 - **Storage: Microprocessors**, **Storage: Servomotors**, **Storage: Powered Frames** and **Storage: Reinforced Plates** each hold 100 units of the named part.
 - **Storage: Power Armor Modules** is a compact 9×9 chest that accepts all registered upgrade modules, including those from loaded add-ons.
+- **Storage: Power Armor Backpacks** appears when registered backpacks are available. This 20×12 crate takes only supported packs and also costs one Iron Plate. Hauling jobs can collect empty packs from the worker's inventory as well as the bench. Keep personal spares equipped or loaded to exclude them.
 
 Place the containers near the workbench. Select a hauler, enable **Jobs** and **Shift + right-click** each container to add a permanent hauling job. Assign a smith to the bench and queue the recipes. For example, the hauler stores finished Microprocessors and Servomotors, and the smith can fetch them for a queued Powered Frame. Use **Repeat Queue** on separate benches for continuous production. On one bench, turn repeat off when switching to the next stage.
+
+### Backpack production
+
+Research **Dorulak Power Armour** for the Series T Recon and Logistics packs. Both work without a suit or module power. Add-ons may list native CONTAINER IDs in an armor definition's optional `backpackCrafts` array. The workbench and storage filter use the available IDs once each. Missing optional records are skipped so older sets still load. With `exclusiveCrafting`, only those recipes move from their original workstations. Packs are never counted as armor pieces.
 
 ### Armor production
 

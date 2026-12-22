@@ -167,7 +167,58 @@ Equip(cuirass);
 var chest = inventory.Items.Single();
 system.Reconcile(world);
 Check(system.Views[hero].Torso.Record == cuirass && system.Views[hero].Capacity == 4, "the torso alone opens the module grid with 4 power");
-foreach (string piece in pieces.Skip(1)) Equip(piece);
+{
+    ArmorProtection.Install(new HarmonyLib.Harmony("paf.tests.protection"), catalog, message => throw new Exception(message));
+    var weather = new Meitou.Simulation.Weather.WeatherSystem(constants);
+    bool Burns()
+    {
+        var body = MedicalState.Create(cold.Race!, 20);
+        var before = body.Parts.Select(p => (p.Flesh, p.Stun)).ToArray();
+        var original = (cold.Medical, cold.WaterState, world.Weather, cold.WeatherNotice);
+        cold.Medical = body;
+        cold.WaterState = 3;
+        world.Weather = new AcidLake();
+        weather.SlowWorld(world);
+        (cold.Medical, cold.WaterState, world.Weather, cold.WeatherNotice) = original;
+        return !body.Parts.Select(p => (p.Flesh, p.Stun)).SequenceEqual(before);
+    }
+    var dataCombat = Meitou.Data.Gameplay.Combat.CombatDatabase.From(db);
+    var combat = new Meitou.Simulation.Combat.CombatSystem(dataCombat.Techniques, dataCombat.Constants,
+        constants, new BodyOptions(), new AnimationLengths());
+    var stagger = HarmonyLib.AccessTools.Method(combat.GetType(), "Stagger");
+    bool Resisted(int counter)
+    {
+        var slot = new Meitou.Simulation.Combat.CombatSlot { TargetSlot = other.Slot, HitPart = -1 };
+        object[] args = [world, slot, hero.Slot, cold, true, 40, (ulong)counter, counter % 2 == 0];
+        stagger.Invoke(combat, args);
+        return ((Meitou.Simulation.Combat.CombatSlot)args[1]) is { HitHeavy: false, ReadyTick: 0 };
+    }
+    void CheckRate(int percent)
+    {
+        int count = Enumerable.Range(0, 10000).Count(Resisted);
+        Check(Math.Abs(count - percent * 100) < 200 && (percent != 0 || count == 0),
+            $"resisted {count}/10000 melee and bolt staggers at {percent}%");
+    }
+    CheckRate(20);
+    Check(Burns(), "cuirass alone takes swimming damage");
+    foreach (var (piece, percent) in pieces.Skip(1).Zip(new[] {40, 50, 60}))
+    {
+        Equip(piece);
+        CheckRate(percent);
+    }
+    Check(!Burns(), "matching suit blocks acid water");
+    var helmet = inventory.Items.Single(i => i.Section == "head");
+    helmet.Section = "main";
+    Check(Burns(), "carried helmet breaks the seal immediately");
+    helmet.Section = "head";
+    chest.Section = "main";
+    CheckRate(0);
+    Check(Burns(), "no swimming protection without cuirass");
+    Equip(small);
+    Check(Burns(), "unrelated registered cuirass cannot complete Dorulak");
+    inventory.Items.RemoveAt(inventory.Items.Count - 1);
+    chest.Section = "armour";
+}
 Command(ModuleAction.TestKit);
 Check(inventory.Items.Count == pieces.Count + catalog.Modules.Count && system.Views[hero].KitGranted, "one-time test kit supplies sixteen real inventory items");
 Command(ModuleAction.TestKit);
@@ -370,7 +421,7 @@ void Specialize(ModuleAction action, ModuleDefinition module, int x, int y, int 
 Check(Specialist().Available.Single(m => m.Record == strength.Record).Count == 5, "available list groups five real copies");
 for (int i = 0; i < 4; i++) Specialize(ModuleAction.Install, strength, i % 3 * 2, i / 3 * 2);
 Check(Specialist() is { Used: 8, Capacity: 8, Installed.Length: 4 } && specialistCold.Stats!.Strength == 72
-    && Specialist().Bonuses is [{ Name: "Strength", Value: "+52" }], "cuirass and four Strength copies give +52 at exactly eight power");
+    && Specialist().Bonuses is [{ Name: "Strength", Value: "+52" }, { Name: "Stagger resist", Value: "60%" }, { Name: "Acid water", Value: "100%" }], "cuirass and four Strength copies give +52 at exactly eight power");
 Specialize(ModuleAction.Install, strength, 2, 2);
 Check(Specialist().Installed.Length == 4 && pack.Items.Count(i => i.Record == strength.Record) == 1
     && Specialist().Message == catalog.Text["noPower"], "extra copies still require power and a real item");
@@ -526,7 +577,7 @@ using (ui.Register(extension, repo))
             && controls.Any(c => c.Caption == "+11") && controls.Any(c => c.Caption.Contains("+40% STR")),
             $"{mode} 6x6 grid keeps compact module bonuses readable");
         Check(controls.Any(c => c.Caption == "ACTIVE BONUSES") && controls.Any(c => c.Caption == "Strength")
-            && controls.Any(c => c.Caption == "+19") && controls.Count(c => c.Name.Contains("effect-name-")) == 3
+            && controls.Any(c => c.Caption == "+19") && controls.Count(c => c.Name.Contains("effect-name-")) == 5
             && controls.Where(c => c.Name.Contains("effect-value-")).All(c =>
                 c.Bounds.Y + c.Bounds.Height <= controls.Single(c => c.Caption == "AVAILABLE MODULES").Bounds.Y),
             $"{mode} drawer shows total effects by name above available modules");
@@ -805,7 +856,7 @@ void CheckSpecialModules()
     system.Reconcile(w);
     Check(View() is { Capacity: 6, Demand: 8, Used: 4 } && stats.Strength == 28,
         "carried greaves stop supplying power and suspend the second module");
-    Check(View().Bonuses.Length == 3 && View().Bonuses.Contains(new BonusView("Strength", "+8"))
+    Check(View().Bonuses.Length == 4 && View().Bonuses.Contains(new BonusView("Strength", "+8"))
         && View().Bonuses.Contains(new BonusView("Crossbows", "+20")) && View().Bonuses.Contains(new BonusView("Perception", "+20")),
         "offline servos do not count, both visor skills and the torso bonus remain visible");
     Fit("WeightReduction", 3, 0);
@@ -898,12 +949,12 @@ void CheckPower()
         system.Reconcile(w);
         Check(View().Capacity == capacity, $"{piece} increases equipped power to {capacity}");
     }
-    Check(stats.Strength == 28 && View().Bonuses is [{ Name: "Strength", Value: "+8" }] && View().Installed.Length == 0,
+    Check(stats.Strength == 28 && View().Bonuses is [{ Name: "Strength", Value: "+8" }, { Name: "Stagger resist", Value: "60%" }, { Name: "Acid water", Value: "100%" }] && View().Installed.Length == 0,
         "the empty cuirass grants 40% of trained strength without using power");
     stats[StatsEnumerated.Strength] = 50;
     stats.Modifiers.Set("other-test", StatsEnumerated.Strength, 7);
     system.Reconcile(w);
-    Check(stats.Strength == 77 && View().Bonuses is [{ Name: "Strength", Value: "+20" }], "torso tracks training and ignores external modifiers");
+    Check(stats.Strength == 77 && View().Bonuses is [{ Name: "Strength", Value: "+20" }, { Name: "Stagger resist", Value: "60%" }, { Name: "Acid water", Value: "100%" }], "torso tracks training and ignores external modifiers");
     stats.Modifiers.RemoveAll("other-test");
     stats[StatsEnumerated.Strength] = 0;
     system.Reconcile(w);
@@ -932,7 +983,7 @@ void CheckPower()
     Check(w.Player.Held is null && View().Used == 2 && stats.Strength == 39, "native drag installs while paused");
     stats[StatsEnumerated.Strength] = 50;
     system.Reconcile(w);
-    Check(stats.Strength == 85.5f && stats.Stored(StatsEnumerated.Strength) == 50 && View().Bonuses is [{ Name: "Strength", Value: "+35.5" }],
+    Check(stats.Strength == 85.5f && stats.Stored(StatsEnumerated.Strength) == 50 && View().Bonuses is [{ Name: "Strength", Value: "+35.5" }, { Name: "Stagger resist", Value: "60%" }, { Name: "Acid water", Value: "100%" }],
         "strength 50 plus 40% and one 8 + 15% module gives 85.5 without compounding");
     stats[StatsEnumerated.Strength] = 20;
     Send(ModuleAction.Remove, strength, 0, 0);
@@ -1004,7 +1055,7 @@ void CheckPower()
         Send(ModuleAction.Install, upgrade, index * 2, 4);
         Check(stats[stat] == 54 && stats.Stored(stat) == 40, stat + " grants 6 plus 20% of its own trained skill");
     }
-    Check(View() is { Capacity: 20, Used: 18, Installed.Length: 9 } && View().Bonuses.Length == 8
+    Check(View() is { Capacity: 20, Used: 18, Installed.Length: 9 } && View().Bonuses.Length == 10
         && View().Bonuses.Contains(new BonusView("Generators", "+12 PWR")),
         "all seven attributes and two generators fit a full Dorulak grid");
     Send(ModuleAction.Remove, generator, 4, 2);
@@ -1406,4 +1457,11 @@ void Check(bool value, string message)
 {
     if (!value) throw new Exception("FAIL: " + message);
     assertions++; Console.WriteLine("OK " + message);
+}
+
+sealed class AcidLake : IWeatherSource
+{
+    public WeatherHere? At(float x, float z) => default(WeatherHere) with { AcidicWater = 4f };
+    public IReadOnlyList<Meitou.Data.World.WeatherAffectZone> Zones => [];
+    public IReadOnlyList<Meitou.Data.World.WeatherRegionSnapshot> Regions => [];
 }

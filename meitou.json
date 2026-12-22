@@ -1,6 +1,6 @@
 {
   "id": "power-armor-framework",
-  "version": "0.18.1",
+  "version": "0.21.0",
   "apiVersion": 2,
   "assemblies": ["PowerArmorFramework.dll"],
   "entry": "PowerArmorFramework.PowerArmorMod",

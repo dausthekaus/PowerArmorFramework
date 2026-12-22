@@ -121,6 +121,10 @@ if (args.Length == 2)
 int expected = baseRecipes + json.RootElement.GetProperty("armours").EnumerateArray()
     .Where(a => db.Find(a.GetProperty("torso").GetString()!) != null)
     .SelectMany(a => a.GetProperty("craftPieces").EnumerateArray()).Select(p => p.GetString()).Distinct().Count();
+expected += json.RootElement.GetProperty("armours").EnumerateArray()
+    .Where(a => db.Find(a.GetProperty("torso").GetString()!) != null && a.TryGetProperty("backpackCrafts", out _))
+    .SelectMany(a => a.GetProperty("backpackCrafts").EnumerateArray()).Select(p => p.GetString()!)
+    .Distinct().Count(id => db.Find(id)?.Type == FcsRecordType.Container);
 if (bench?.Craft?.Options.Count != expected || !unlocked.Contains("200-PowerArmorFramework.mod"))
     throw new Exception("Missing workbench recipes or research unlock in packaged DLL.");
 Console.WriteLine($"OK packaged workbench unlock and {expected} crafting recipes");
