@@ -28,7 +28,7 @@ The original Dorulak Cuirass opens a 6×6 grid. C1 opens a 6×5 grid while Infan
 
 ### Dorulak suits
 
-Choose **Dorulak Field Test** for one C1 leader and three Infantry soldiers. Choose **Wanderer Dorulak C1** for a new game with all four pieces equipped. For an existing character, research **Dorulak Power Armour** and craft the C1 pieces. All four suits use the same research. The C1 mantle is a separate belt. Choose **Wanderer Dorulak Infantry** to try Series T. Its torso supplies 3 power and each matching piece supplies 1. Choose **Wanderer DHN-Y** for the lighter scout suit. Its cuirass supplies 2 power and the three matching pieces add 1 each. The open respirator uses the head slot. The footwear adapts to the character model.
+Choose **Dorulak Field Test** for one C1 leader and three Infantry soldiers. With the updated Dorulak pack, **Wanderer Dorulak C1** starts with the DHN-Y and a DHK-1 katana. For an existing character, research **Dorulak Power Armour** and craft the C1 pieces. The C1 mantle is a separate belt. Choose **Wanderer Dorulak Infantry** to try Series T. Its torso supplies 3 power and each matching piece supplies 1. Choose **Wanderer DHN-Y** for the lighter scout suit. Its cuirass supplies 2 power and the three matching pieces add 1 each. The open respirator uses the head slot. The footwear adapts to the character model.
 
 | Full set with the framework | Original | C1 | Infantry | DHN-Y |
 | --- | --- | --- | --- | --- |
@@ -109,7 +109,7 @@ Place the containers near the workbench. Select a hauler, enable **Jobs** and **
 
 ### Backpack production
 
-Research **Dorulak Power Armour** for the Series T Recon and Logistics packs. Both work without a suit or module power. Add-ons may list native CONTAINER IDs in an armor definition's optional `backpackCrafts` array. The workbench and storage filter use the available IDs once each. Missing optional records are skipped so older sets still load. With `exclusiveCrafting`, only those recipes move from their original workstations. Packs are never counted as armor pieces.
+Research **Series T Power Armour** for the Series T Recon and Logistics packs. Both work without a suit or module power. Add-ons may list native CONTAINER IDs in an armor definition's optional `backpackCrafts` array. The workbench and storage filter use the available IDs once each. Missing optional records are skipped so older sets still load. With `exclusiveCrafting`, only those recipes move from their original workstations. Packs are never counted as armor pieces.
 
 ### Armor production
 
@@ -122,7 +122,7 @@ Every component recipe uses one unit of each ingredient. You can make all four a
 | Powered Frame | Microprocessor + Servomotor | 2 |
 | Reinforced Plates | Armour Plating + Steel Bars | 1 |
 
-Research **Dorulak Power Armour** to unlock all four pieces of each suit. Every armor recipe at this station draws **Powered Frame + Reinforced Plates** in proportion to coverage. With the framework enabled, only the Power Armor Workbench can make Dorulak. All other Heavy Armour Smithy recipes remain available.
+Research **Dorulak Power Armour** for the original and C1 suits. Updated Dorulak packs use **Series T Power Armour** for Infantry and DHN-Y. Older packs unlock all four suits through Dorulak. Every armor recipe at this station draws **Powered Frame + Reinforced Plates** in proportion to coverage. With the framework enabled, only the Power Armor Workbench can make Dorulak. All other Heavy Armour Smithy recipes remain available.
 
 **One full Dorulak set** starts with 18 Steel Bars and 9 each of Electrical Components, Copper Alloy Plates, Copper and Armour Plating. Workbench construction and module costs are separate.
 
