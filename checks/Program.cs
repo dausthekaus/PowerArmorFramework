@@ -32,6 +32,8 @@ order.Entries.Add(new LoadOrderEntry("Dorulak.mod", Path.GetFullPath(dorulak)));
 var db = GameDatabase.Load(order);
 var catalog = new ArmorCatalog(new ArmorText(repo));
 catalog.AddFile(Path.Combine(repo, "powerarmor.json"), db, framework: true);
+var armorJson = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(dorulak))!, "powerarmor.json");
+catalog.AddFile(File.Exists(armorJson) ? armorJson : Path.Combine(repo, "checks", "fixtures", "dorulak-2.4.json"), db);
 
 var constants = GameConstants.FromDatabase(db);
 var previousSmithy = db.Find("2296-gamedata.base")!.GetReferences("armour crafts").ToArray();
@@ -71,16 +73,15 @@ Check(modules.Records.Where(r => r.RecordType == FcsRecordType.Armour).All(r =>
     "armor edits are limited to explicitly configured weights");
 // Optional armor entries share the framework registry.
 var c1Dir = repo;
-var c1Pack = JsonSerializer.Deserialize<PackDefinition>(File.ReadAllText(Path.Combine(repo, "powerarmor.json")), ArmorCatalog.Json)!;
-Check(c1Pack.Armours.Single(a => a.Torso == "10-Dorulak.mod") is { GridWidth: 6, GridHeight: 6 }
-    && c1Pack.Armours.Single(a => a.Torso == "24-Dorulak.mod") is { GridWidth: 6, GridHeight: 5, EnergyCapacity: 4 },
-    "the C1 registry preserves the original grid and removes one row only for C1");
-var silent = c1Pack.Modules.Single(m => m.Id == "c1.silent_servos");
+var frameworkPack = JsonSerializer.Deserialize<PackDefinition>(File.ReadAllText(Path.Combine(repo, "powerarmor.json")), ArmorCatalog.Json)!;
+Check(frameworkPack.Armours.Length == 0 && catalog.Armours.Count == 1,
+    "the external fixture alone supplies the original suit");
+var silent = frameworkPack.Modules.Single(m => m.Id == "c1.silent_servos");
 Check(silent.Stat == StatsEnumerated.Stealth && silent is { Bonus: 8, BonusPercent: 20, Width: 2, Height: 2, EnergyCost: 2 }
     && File.Exists(Path.Combine(c1Dir, "icons", silent.Icon)) && silent.Tooltip(catalog.Text).Contains("Stealth")
     && silent.Description(catalog.Text).Contains(catalog.Text["c1.silent_servos.description"]),
     "Silent Servos use the Stealth attribute, icon and localized description");
-var fox = c1Pack.Modules.Single(m => m.Id == "paf.stealth_girl");
+var fox = frameworkPack.Modules.Single(m => m.Id == "paf.stealth_girl");
 Check(fox.Stat == StatsEnumerated.Stealth && fox is { Bonus: 30, BonusPercent: 10, Width: 3, Height: 2, EnergyCost: 4 }
     && File.Exists(Path.Combine(repo, "icons", fox.Icon)) && fox.Description(catalog.Text).Contains("kitsune"), "Stealth Girl stats, artwork and description");
 Check(!catalog.EnableTestKit, "stock production settings disable test kits");
@@ -104,6 +105,7 @@ foreach (int quality in new[]{0, 10, 65, 100})
 }
 CraftIcons.Install(new HarmonyLib.Harmony("paf.tests.icons"), db, catalog);
 CheckWorkbench();
+CheckWikiSuit();
 // Exercise the optional developer kit and its legacy save flag separately.
 catalog.EnableTestKit = true;
 var logs = new List<string>();
@@ -123,12 +125,14 @@ Check(catalog.Torso(cuirass) is { Width: 6, Height: 6 } && catalog.Torso("21-Dor
 var testTorsos = db.OfType(FcsRecordType.Armour).Where(r => r.GetInt("slot") == 5 && r.StringId != cuirass)
     .Select(r => r.StringId).Where(id => factory.Create(id)?.EquipmentSection == "armour").Take(3).ToArray();
 string small = testTorsos[0], large = testTorsos[1], ordinary = testTorsos[2];
-void Pack(ArmorCatalog target, object definition)
+void Pack(ArmorCatalog target, object definition) =>
+    LoadPackJson(target, JsonSerializer.Serialize(new { formatVersion = 1, armours = new[] { definition }, modules = Array.Empty<object>() }));
+void LoadPackJson(ArmorCatalog target, string json)
 {
     string file = Path.Combine(Path.GetTempPath(), "paf-pack-" + Guid.NewGuid().ToString("N") + ".json");
     try
     {
-        File.WriteAllText(file, JsonSerializer.Serialize(new { formatVersion = 1, armours = new[] { definition }, modules = Array.Empty<object>() }));
+        File.WriteAllText(file, json);
         target.AddFile(file, db);
     }
     finally { File.Delete(file); }
@@ -748,6 +752,9 @@ if (args.Contains("--package"))
         Path.Combine(package, "PowerArmorFramework.mod"));
     foreach (string file in new[] { "meitou.json", "powerarmor.json", "README.md" }) File.Copy(Path.Combine(repo, file), Path.Combine(package, file), true);
     File.Copy(typeof(PowerArmorMod).Assembly.Location, Path.Combine(package, "PowerArmorFramework.dll"), true);
+    Directory.CreateDirectory(Path.Combine(package, "docs", "examples"));
+    foreach (string file in new[] { "docs/Adding-Power-Armor.md", "docs/examples/powerarmor.json" })
+        File.Copy(Path.Combine(repo, file), Path.Combine(package, file), true);
     Directory.CreateDirectory(Path.Combine(package, "locales"));
     foreach (var path in Directory.GetFiles(Path.Combine(repo, "locales"), "*.json")) File.Copy(path, Path.Combine(package, "locales", Path.GetFileName(path)), true);
     Directory.CreateDirectory(Path.Combine(package, "icons"));
@@ -1121,6 +1128,47 @@ ulong HashRun(int threads)
     w.RunTicks(3);
     return w.StateHash();
 }
+void CheckWikiSuit()
+{
+    var docs = Path.Combine(repo, "docs");
+    var example = File.ReadAllText(Path.Combine(docs, "examples", "powerarmor.json")).ReplaceLineEndings("\n");
+    var page = File.ReadAllText(Path.Combine(docs, "Adding-Power-Armor.md")).ReplaceLineEndings("\n");
+    Check(page.Contains(example), "wiki and downloadable JSON agree");
+
+    // Substitute real fixture IDs without changing the user's registry or registering its torso twice.
+    var registry = new ArmorCatalog(catalog.Text);
+    LoadPackJson(registry, example.Replace("-Ranger.mod", "-Dorulak.mod"));
+    registry.Modules.AddRange(catalog.Modules);
+    var sim = new ArmorSystem(registry, factory, Console.WriteLine);
+    using var w = NewWorld(sim);
+    var id = Spawn(w, "Ranger");
+    var inv = w.Characters.Cold(id.Slot)!.Inventory!;
+    ArmorView View() => sim.Views[id];
+    Wear(inv, "10-Dorulak.mod");
+    sim.Ready(w, false);
+    Check(View().Torso is { Width: 5, Height: 4 } && View().Capacity == 3 && registry.CraftPieces.Count == 0,
+        "wiki torso activates a 5x4 grid with 3 power and leaves crafting unchanged");
+    var legs = Wear(inv, "16-Dorulak.mod");
+    Wear(inv, "19-Dorulak.mod");
+    Wear(inv, "21-Dorulak.mod");
+    sim.Reconcile(w);
+    foreach (var (key, x) in new[] { ("paf.visor", 0), ("c1.silent_servos", 2) })
+    {
+        var record = registry.Modules.Single(m => m.Id == key).Record;
+        if (!inv.Add(factory.Create(record)!)) throw new Exception("Missing space in Ranger inventory");
+        sim.Inputs(w, [new ArmorCommand(id, ModuleAction.Install, record, x, 0,
+            Revision: View().Revision, Torso: View().Torso.Record) { Tick = w.Tick }]);
+    }
+    Check(View() is { Capacity: 7, Used: 6 }, "wiki visor and servos use 6 of 7 power");
+    inv.Items.Remove(legs);
+    sim.Reconcile(w);
+    Check(View() is { Capacity: 5, Used: 4 } && !View().Installed.Single(i => i.Record == silent.Record).Online,
+        "wiki servos go offline when greaves are removed");
+    inv.Items.Add(legs);
+    sim.Reconcile(w);
+    Check(View().Used == 6 && View().Installed.All(i => i.Online), "wiki servos resume after re-equipping greaves");
+}
+
 void CheckWorkbench()
 {
     var production = new ProductionSystem(data);
@@ -1228,7 +1276,14 @@ void CheckWorkbench()
 
     // Drive the installed release's own single-operator production routine in a test world.
     var step = typeof(ProductionSystem).GetMethod("CraftStep", BindingFlags.NonPublic | BindingFlags.Instance)!;
-    void Work() => step.Invoke(production, [w, machine, 65f, 1f, 100000f]);
+    // Newer clients added a fast-forward flag. Exercise normal production on both signatures.
+    void Work(float dt = 100000f)
+    {
+        object?[] args = [w, machine, 65f, 1f, dt];
+        if (step.GetParameters() is [_, _, _, _, _, { Name: "fast", ParameterType: var type }] && type == typeof(bool))
+            args = [.. args, false];
+        step.Invoke(production, args);
+    }
     var smithId = Spawn(w, "Test Smith");
     var stock = w.Characters.Cold(smithId.Slot)!.Inventory!;
     foreach (var option in bench.Options)
@@ -1344,8 +1399,17 @@ void CheckWorkbench()
         [ArmorWorkbench.PlateBin] = [ArmorWorkbench.Plating],
         [ArmorWorkbench.ModuleChest] = catalog.Modules.Select(m => m.Record).ToArray()
     };
-    object? Haul(string method, params object?[] args) => typeof(ProductionSystem)
-        .GetMethod(method, BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static)!.Invoke(production, args);
+    object? Haul(string method, params object?[] args)
+    {
+        var routine = typeof(ProductionSystem).GetMethod(method,
+            BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static)!;
+        var parameters = routine.GetParameters();
+        // A null reach override keeps the normal search radius on clients with HaulReach.
+        if (parameters.Length == args.Length + 1 && parameters[^1].Name is "reach" or "overrideReach"
+            && Nullable.GetUnderlyingType(parameters[^1].ParameterType)?.Name == "HaulReach")
+            args = [.. args, null];
+        return routine.Invoke(production, args);
+    }
     var courier = w.Characters.Cold(Spawn(w, "Hauler").Slot)!;
     var bag = courier.Inventory!;
     var bins = new Dictionary<string, Machine>();
@@ -1426,7 +1490,7 @@ void CheckWorkbench()
     Queue(ArmorWorkbench.Servo);
     Queue(catalog.Modules[1].Record);
     foreach (var input in machine.Inputs) input.Count = 3;
-    step.Invoke(production, [w, machine, 65f, 1f, 1f]);
+    Work(1f);
     float progress = machine.Craft.Queue.First().Progress;
     Check(progress is > 0 and < 1, "component job is in progress before saving");
     var folder = Path.Combine(Path.GetTempPath(), "paf-workbench-" + Guid.NewGuid().ToString("N"));

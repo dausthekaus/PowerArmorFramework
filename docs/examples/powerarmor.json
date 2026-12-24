@@ -1,0 +1,19 @@
+{
+  "formatVersion": 1,
+  "armours": [
+    {
+      "id": "myteam.ranger",
+      "name": "Ranger",
+      "torso": "10-Ranger.mod",
+      "gridWidth": 5,
+      "gridHeight": 4,
+      "energyCapacity": 3,
+      "pieceEnergy": {
+        "16-Ranger.mod": 2,
+        "19-Ranger.mod": 1,
+        "21-Ranger.mod": 1
+      }
+    }
+  ],
+  "modules": []
+}

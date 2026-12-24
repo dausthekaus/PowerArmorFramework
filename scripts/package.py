@@ -38,9 +38,25 @@ try:
     subprocess.run([dotnet, "build", str(loader), "-c", "Release", "-v:minimal", f"-p:MeitouDirectory={meitou}"], env=env, check=True)
     # Exercise discovery against the integration being shipped, even before this update is installed.
     with tempfile.TemporaryDirectory(prefix="paf-loader-") as tmp:
-        root = Path(tmp)
+        root = Path(tmp)/"steamapps/common/Kenshi"
+        root.mkdir(parents=True)
         (root/"data").symlink_to((game/"data").resolve(), target_is_directory=True)
         shutil.copy2(game/"resources.cfg", root)
+        # Discover the numeric Workshop folder first. A local copy would mask it.
+        workshop = root.parents[1]/"workshop/content/233860/1234567890"
+        shutil.copytree(repo/"artifacts/package/PowerArmorFramework", workshop)
+        subprocess.run([dotnet, str(repo/"checks/loader/bin/Release/net11.0/Loader.dll"), str(workshop),
+                        str(root)], env=dict(env, KENSHI_PATH=str(root)), check=True)
+        full = repo.parent/"Dorulak/mod/Dorulak"
+        paired = (full/"powerarmor.json").is_file()
+        if paired:
+            second = workshop.with_name("1234567891")
+            shutil.copytree(full, second)
+            for first in ("0", "1"):
+                subprocess.run([dotnet, str(repo/"checks/loader/bin/Release/net11.0/Loader.dll"),
+                                str(workshop), str(root), str(second/"Dorulak.mod")],
+                               env=dict(env, KENSHI_PATH=str(root), PAF_ARMOR_FIRST=first), check=True)
+            shutil.rmtree(second)
         package = root/"mods/PowerArmorFramework"
         shutil.copytree(repo/"artifacts/package/PowerArmorFramework", package)
         subprocess.run([dotnet, str(repo/"checks/loader/bin/Release/net11.0/Loader.dll"), str(package),
@@ -48,6 +64,7 @@ try:
         armor = root/"mods/Dorulak"
         armor.mkdir(parents=True)
         shutil.copy2(dorulak, armor)
+        shutil.copy2(repo/"checks/fixtures/dorulak-2.4.json", armor/"powerarmor.json")
         subprocess.run([dotnet, str(repo/"checks/loader/bin/Release/net11.0/Loader.dll"), str(package),
                         str(root), str(armor/"Dorulak.mod")], env=dict(env, KENSHI_PATH=str(root)), check=True)
         addon = repo/"checks/addon"
@@ -78,7 +95,8 @@ try:
     checked = json.loads(report.read_text())
     checked["dorulakSha256"] = hashlib.sha256(dorulak.read_bytes()).hexdigest()
     checked["isolatedLoaderChecked"] = True
-    checked["checks"] += 11
+    checked["pairedWorkshopChecked"] = paired
+    checked["checks"] += 12 + (16 if paired else 0)
     report.write_text(json.dumps(checked, indent=2)+"\n")
     print(f"PASS {checked['checks']} total checks; package ready for deployment.")
 except BaseException:

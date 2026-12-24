@@ -1,0 +1,31 @@
+[b]Requires Meitou 0.31.1 or later and a compatible armor mod to use upgrades.[/b]
+Power Armor Framework (PAF) provides the upgrade system. Armor suits are available separately. Dorulak is optional. PAF uses Meitou's code mod API and will not run in vanilla Kenshi alone.
+
+[h1]Build a suit around your character[/h1]
+Turn a scout into a quiet lockpicker, give a crossbow user a computerized visor, or fit a hauler with improved servos. Each torso has a limited grid and power supply. A generator gives you more power, but it takes up space you could use for another upgrade.
+
+[h2]What's included[/h2]
+[list]
+[*]16 craftable modules, including Stealth Girl, Precision Lockpicks and Lazarus, which slowly bandages organic wounds.
+[*]A Power Armor Workbench, four components, dedicated storage and automatic hauling.
+[*]A character inventory panel with drag-and-drop placement, a power meter and a list of active bonuses.
+[*]Matching armor pieces raise your chance to resist stagger from 20% with the torso to 60% with a full set. A full set also protects you while swimming in acidic water. Acid rain and ground hazards still follow their normal rules.
+[/list]
+
+[h2]Getting started[/h2]
+1. Enable PowerArmorFramework and a compatible armor pack in the Meitou launcher. Restart the client. If you previously installed PAF manually, back up your custom files and move the old local copy outside the mods folder so it won't override Workshop updates.
+2. Complete Plate Armour Crafting. At tech level 5, research Power Armor Workbench under Smithing for 1 AI Core. Your armor pack controls its own suit research.
+3. Build the workbench indoors under Crafting and make your first upgrade.
+4. Equip a compatible torso. Open the main inventory, click [b]MODULES[/b] and drag the upgrade onto the grid. Left-click to toggle it or right-click to remove it.
+
+Low power leaves modules installed but offline. Removing the torso returns them to your inventory or backpack. If space runs out, free a few cells and click [b]Recover[/b].
+
+[b]Upgrading from the combined Dorulak release?[/b] Update both packs together. Check that Dorulak has its own powerarmor.json beside Dorulak.mod. Back up custom files before replacing either folder.
+
+[h2]For armor mod authors[/h2]
+Add a powerarmor.json file beside your own .mod file to register a suit. You can keep your existing recipes. Modules from different packs work together within the suit's space and power limits.
+[url=https://github.com/dausthekaus/PowerArmorFramework#add-a-power-armor-set]Armor registration guide and examples[/url]
+
+[h2]Compatibility and feedback[/h2]
+Remote multiplayer is unverified. Please back up your saves before updating. If you find a problem, include your Meitou version, armor pack, load order and steps to reproduce it.
+[url=https://github.com/dausthekaus/PowerArmorFramework/issues]Report an issue[/url]

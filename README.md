@@ -2,6 +2,8 @@
 
 A power armor upgrade system for **Meitou 0.31.1 or later**. The manifest sets a minimum version only. Future client updates may still require compatibility fixes. Each character has one persistent module grid. The equipped power armor torso sets the grid size and base power. The separate Dorulak download includes the original heavy suit, C1, Series T Infantry and DHN-Y Recon. All four suits also work without the framework.
 
+**Making an armor mod?** Follow the [one-page setup guide](docs/Adding-Power-Armor.md) or download the [example powerarmor.json](docs/examples/powerarmor.json).
+
 ## Install the public beta
 
 Download the ZIP files from [GitHub Releases](https://github.com/dausthekaus/PowerArmorFramework/releases). The automatic source archives are for developers.
@@ -9,7 +11,7 @@ Download the ZIP files from [GitHub Releases](https://github.com/dausthekaus/Pow
 - **PowerArmorFramework** includes the compiled mod, workbench, five standard storage containers and an optional pack crate, components and sixteen modules including Silent Servos, Stealth Girl and Lazarus. A compatible torso is required to activate the grid.
 - **Dorulak-C1** includes all four standalone suits. PAF detects their torso records automatically. Silent Servos retains its original item ID for existing saves.
 
-Close Meitou and back up existing saves and customized mod folders. Extract each ZIP into the Kenshi `mods` directory. Check that the files are at `mods/PowerArmorFramework/PowerArmorFramework.mod` and `mods/Dorulak/Dorulak.mod`, with `powerarmor.json` only in PowerArmorFramework. Enable the mods you want in the launcher. For a first test with both, follow the steps below.
+Close Meitou and back up existing saves and customized mod folders. Extract each ZIP into the Kenshi `mods` directory. Check that the files are at `mods/PowerArmorFramework/PowerArmorFramework.mod` and `mods/Dorulak/Dorulak.mod`, with a separate `powerarmor.json` beside each .mod file. Update both folders together when migrating from the combined registry. Keep custom entries backed up and merge each only once. Enable the mods you want in the launcher. For a first test with both, follow the steps below.
 
 ![Power Armor Workbench](art/Station.png)
 
@@ -222,7 +224,7 @@ Ship the following optional `powerarmor.json` next to your own mod file. Use the
 }
 ```
 
-Register each torso separately with a unique ID and an ARMOUR record in the body slot (5). The optional integer `energyCapacity` ranges from 0 to 1000 and defaults to 5. The optional `pieceEnergy` map assigns 1 to 1000 power to each matching accessory record when equipped. Each record counts once. Lightweight Plates affect the torso and equipped items registered for this set through crafting, accessory power or legacy pieces. Set `strengthPercent` from 0 to 100 to add a percentage of trained Strength while equipped. It defaults to 0. Each dimension accepts 1 to 8 cells and defaults to 4. The included 2×2 modules need at least two cells on each side. Legacy `pieces` lists with one body record still work. Only successfully loaded mods participate. PAF includes the Dorulak registry. Keep the standalone Dorulak folder free of older integration files to avoid duplicate registrations.
+Register each torso separately with a unique ID and an ARMOUR record in the body slot (5). The optional integer `energyCapacity` ranges from 0 to 1000 and defaults to 5. The optional `pieceEnergy` map assigns 1 to 1000 power to each matching accessory record when equipped. Each record counts once. Lightweight Plates affect the torso and equipped items registered for this set through crafting, accessory power or legacy pieces. Set `strengthPercent` from 0 to 100 to add a percentage of trained Strength while equipped. It defaults to 0. Each dimension accepts 1 to 8 cells and defaults to 4. The included 2×2 modules need at least two cells on each side. Legacy `pieces` lists with one body record still work. Only successfully loaded mods participate. Dorulak supplies its own armor registry. Keep each suit in its own content pack and avoid copying it into PAF.
 
 `craftPieces` is optional. List each ARMOUR record you want to make at the Power Armor Workbench, including the torso if applicable. Your mod still controls research unlocks. Omit the list to register a torso for modules only.
 
@@ -249,7 +251,7 @@ python3 scripts/package.py
 python3 scripts/deploy.py
 ```
 
-Integration tests use the original Dorulak 2.4 as a fixture. Set `DORULAK_MOD` to its absolute .mod path if needed. The loader also tests PAF alone, PAF before Dorulak, and two dependent providers in both orders with a version 1 saved grid. Deployment only updates PAF.
+Integration tests use the original Dorulak 2.4 as a fixture. Set `DORULAK_MOD` to its absolute .mod path if needed. The loader checks standalone discovery in both a simulated Steam Workshop folder and a local installation, PAF before Dorulak, both load orders in separate Workshop folders when the current Dorulak project is available, and two dependent providers in both orders with a version 1 saved grid. Deployment only updates PAF. To test against Meitou 0.47.1, run `MEITOU_DIRECTORY="$HOME/.local/share/Meitou/versions/0.47.1" python3 scripts/package.py`. Run the default build again before distributing for 0.31.1.
 
 The game assets in `workbench/` are ready to use. The Blender scripts generate `art/Power Armor Workbench.blend`, `art/Power Armor Components.blend` and `art/Power Armor Module.blend` with editable meshes and a packed texture. To regenerate the design, use `python3 art/atlas.py` with NumPy, Pillow and Source Code Pro on Fedora, then `blender -b -noaudio --python-exit-code 1 --python art/station.py` with Kenshi IO Tools enabled. Run the same Blender command with `art/components.py` to rebuild the four part meshes and their inventory icons. Run `python3 scripts/build_icons.py --storage` to rebuild the labelled crates, module chest, collision shapes, shared atlas and editable `art/Power Armor Storage.blend`. Run `python3 scripts/build_icons.py` to export the shared module case and render the first eleven inventory icons. Run the Blender command with `art/silent.py` for the twelfth. Regeneration replaces the corresponding editable file and preview. Save manual edits separately.
 

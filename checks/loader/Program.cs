@@ -16,9 +16,22 @@ using Meitou.Simulation.Population;
 // otherwise .NET's trusted-platform assembly list makes the loader treat it as a host assembly.
 string package = Path.GetFullPath(args[0]);
 var order = LoadOrder.BaseGame(GameInstall.Open(args[1]));
-var info = new ModInfo("PowerArmorFramework", Path.Combine(package, "PowerArmorFramework.mod"), ModSource.Local);
+var info = ModList.Discover(GameInstall.Open(args[1])).Single(m => m.Name == "PowerArmorFramework");
+if (!info.HasCode || info.Path != Path.Combine(package, "PowerArmorFramework.mod"))
+    throw new Exception($"Unexpected PAF discovery: {info.Path}");
+Console.WriteLine($"OK {info.Source} discovery: {info.Path}");
+bool armorFirst = args.Length == 3 && Environment.GetEnvironmentVariable("PAF_ARMOR_FIRST") == "1";
+if (args.Length == 3)
+{
+    var armor = ModList.Discover(GameInstall.Open(args[1])).Single(m => m.Name == "Dorulak");
+    if (armor.Path != Path.GetFullPath(args[2])) throw new Exception($"Unexpected armor path {armor.Path}");
+    Console.WriteLine($"OK {armor.Source} discovery: {armor.Path}, armor first = {armorFirst}");
+    if (armorFirst) order.Entries.Add(new LoadOrderEntry("Dorulak.mod", armor.Path));
+}
 order.Entries.Add(new LoadOrderEntry(info.Name + ".mod", info.Path));
 using var json = JsonDocument.Parse(File.ReadAllText(Path.Combine(package, "powerarmor.json")));
+if (json.RootElement.GetProperty("armours").GetArrayLength() != 0)
+    throw new Exception("PAF must not register armor packs");
 int baseRecipes = 4 + json.RootElement.GetProperty("modules").GetArrayLength();
 if (args.Length == 4)
 {
@@ -57,7 +70,7 @@ if (args.Length == 4)
     Console.WriteLine($"PASS {args[2]} then {args[3]}: unique recipes, cross-pack bonuses and unchanged v1 save");
     return;
 }
-if (args.Length > 2) order.Entries.Add(new LoadOrderEntry("Dorulak.mod", Path.GetFullPath(args[2])));
+if (args.Length > 2 && !armorFirst) order.Entries.Add(new LoadOrderEntry("Dorulak.mod", Path.GetFullPath(args[2])));
 
 string[] pieces = ["10-Dorulak.mod", "16-Dorulak.mod", "19-Dorulak.mod", "21-Dorulak.mod"];
 void CheckBase(GameDatabase db, string mode)
@@ -118,10 +131,13 @@ if (args.Length == 2)
     Console.WriteLine("PASS framework without any armor mods");
     return;
 }
-int expected = baseRecipes + json.RootElement.GetProperty("armours").EnumerateArray()
+using var armorJson = JsonDocument.Parse(File.ReadAllText(Path.Combine(Path.GetDirectoryName(args[2])!, "powerarmor.json")));
+if (armorJson.RootElement.GetProperty("modules").GetArrayLength() != 0)
+    throw new Exception("Dorulak must not register PAF modules");
+int expected = baseRecipes + armorJson.RootElement.GetProperty("armours").EnumerateArray()
     .Where(a => db.Find(a.GetProperty("torso").GetString()!) != null)
     .SelectMany(a => a.GetProperty("craftPieces").EnumerateArray()).Select(p => p.GetString()).Distinct().Count();
-expected += json.RootElement.GetProperty("armours").EnumerateArray()
+expected += armorJson.RootElement.GetProperty("armours").EnumerateArray()
     .Where(a => db.Find(a.GetProperty("torso").GetString()!) != null && a.TryGetProperty("backpackCrafts", out _))
     .SelectMany(a => a.GetProperty("backpackCrafts").EnumerateArray()).Select(p => p.GetString()!)
     .Distinct().Count(id => db.Find(id)?.Type == FcsRecordType.Container);
